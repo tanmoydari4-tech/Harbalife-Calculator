@@ -76,6 +76,23 @@
     whatsappNumber: '919433523525',
     whatsappMessage: 'Hello, I need help',
     whatsappButtonLabel: 'Help',
+    requireCustomerNameForPdf: true,
+    invoiceTitle: 'HERBALIFE',
+    invoiceSubtitle: 'Price & Volume Point Estimate',
+    distributorName: 'TANMOY DARI',
+    distributorContact: '+91 9433523525',
+    pdfShowDate: true,
+    pdfShowTier: true,
+    pdfShowCustomerPhone: true,
+    pdfShowDistributorInfo: true,
+    pdfShowCode: true,
+    pdfShowUnitVp: true,
+    pdfShowTotalVp: true,
+    pdfShowMrpSavings: true,
+    pdfShowFooter: true,
+    pdfCustomNote: 'Thank you for choosing Herbalife Nutrition!',
+    pdfFooterText: 'Herbalife Price & Volume Point Estimate | Verify with official price list before transaction.',
+    pdfCreatorText: 'Website created by: TANMOY DARI',
     footerLine1: 'পণ্যের মূল্য ও ভলিউম পয়েন্টের তথ্য প্রদত্ত Herbalife Price List থেকে নেওয়া হয়েছে। লেনদেনের আগে বর্তমান অফিসিয়াল Price List-এর সঙ্গে তথ্য যাচাই করুন।',
     footerLine2: 'ওয়েবসাইটটি তৈরি করেছেন: TANMOY DARI। এই ওয়েবসাইটটি পণ্যের মূল্য ও ভলিউম পয়েন্ট সহজে হিসাব করার জন্য তৈরি করা হয়েছে।',
     adminPin: 'Dari@2026',
@@ -101,8 +118,8 @@
   }
 
   const state = {
-    tab: 'calculator', // 'calculator' | 'catalog' | 'admin' (Tier Matrix removed)
-    adminSubTab: 'products', // 'products' | 'settings' | 'backup'
+    tab: 'calculator', // 'calculator' | 'catalog' | 'admin'
+    adminSubTab: 'products', // 'products' | 'invoice' | 'settings' | 'backup'
     adminUnlocked: false,
     adminSearch: '',
     catalogSearch: '',
@@ -158,7 +175,7 @@
     } catch {}
   }
 
-  // Direct PDF 1.4 binary generator — saves real .pdf file on mobile & desktop!
+  // Direct PDF 1.4 binary generator — saves real .pdf file & respects all Admin PDF settings!
   function toAscii(str) {
     return String(str || '')
       .replace(/₹/g, 'Rs. ')
@@ -184,15 +201,34 @@
     const pageHeight = 841.89;
     const margin = 36;
     const contentWidth = pageWidth - margin * 2;
+
+    const s = state.settings;
+    const showDate = s.pdfShowDate !== false;
+    const showTier = s.pdfShowTier !== false;
+    const showPhone = s.pdfShowCustomerPhone !== false;
+    const showDist = s.pdfShowDistributorInfo !== false;
+    const showCode = s.pdfShowCode !== false;
+    const showUnitVp = s.pdfShowUnitVp !== false;
+    const showTotVp = s.pdfShowTotalVp !== false;
+    const showMrpSavings = s.pdfShowMrpSavings !== false;
+    const showFooter = s.pdfShowFooter !== false;
+
     const dateStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-    const brandTitle = toAscii(state.settings.brandTitle || 'HERBALIFE CALCULATOR') || 'HERBALIFE CALCULATOR';
-    const subtitle = 'Customer Price & Volume Point Estimate';
+    const brandTitle = toAscii(s.invoiceTitle || s.brandTitle || 'HERBALIFE CALCULATOR') || 'HERBALIFE CALCULATOR';
+    const subtitle = toAscii(s.invoiceSubtitle || 'Customer Price & Volume Point Estimate') || 'Customer Price & Volume Point Estimate';
     const custName = toAscii(state.customerName) || 'Walk-in Customer';
     const custPhone = toAscii(state.customerPhone) || '-';
     const tierName = toAscii(tierLabels[state.tier] || state.tier) || '35%';
+    const distName = toAscii(s.distributorName || '');
+    const distContact = toAscii(s.distributorContact || '');
+    const customNote = toAscii(s.pdfCustomNote || '');
+    const footerLine1 =
+      toAscii(s.pdfFooterText || 'Herbalife Price & Volume Point Estimate | Verify with official price list before transaction.') ||
+      'Herbalife Price & Volume Point Estimate';
+    const footerCreator = toAscii(s.pdfCreatorText || 'Website created by: TANMOY DARI');
     const savingsPercent = totalMrp > 0 ? ((totalSavings / totalMrp) * 100).toFixed(1) : '0.0';
 
-    const itemsPerPage = 18;
+    const itemsPerPage = 17;
     const pages = [];
     if (cartItems.length === 0) {
       pages.push([]);
@@ -213,22 +249,41 @@
       ops.push('1 1 1 rg');
       ops.push(`BT /F2 16 Tf ${margin + 14} ${y - 24} Td (${pdfEscape(brandTitle)}) Tj ET`);
       ops.push(`BT /F1 9.5 Tf ${margin + 14} ${y - 42} Td (${pdfEscape(subtitle)}) Tj ET`);
-      ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 145} ${y - 24} Td (${pdfEscape('Date: ' + dateStr)}) Tj ET`);
-      ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 145} ${y - 40} Td (${pdfEscape('Price Tier: ' + tierName)}) Tj ET`);
+      if (showDate) {
+        ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 150} ${y - 24} Td (${pdfEscape('Date: ' + dateStr)}) Tj ET`);
+      }
+      if (showTier) {
+        ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 150} ${y - (showDate ? 40 : 24)} Td (${pdfEscape('Price Tier: ' + tierName)}) Tj ET`);
+      }
 
-      y -= headerH + 12;
+      y -= headerH + 10;
 
-      const custBoxH = 38;
+      const custBoxH = showDist && (distName || distContact) ? 48 : 36;
       ops.push('0.957 0.969 0.961 rg');
       ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re f`);
       ops.push('0.863 0.898 0.875 RG 0.8 w');
       ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re S`);
       ops.push('0.078 0.129 0.106 rg');
       ops.push(`BT /F2 10 Tf ${margin + 12} ${y - 16} Td (Customer Name: ${pdfEscape(custName)}) Tj ET`);
-      ops.push(`BT /F1 9.5 Tf ${margin + 12} ${y - 30} Td (Phone Number: ${pdfEscape(custPhone)}) Tj ET`);
-      ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 165} ${y - 23} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`);
+      if (showPhone) {
+        ops.push(`BT /F1 9.5 Tf ${margin + 12} ${y - 31} Td (Phone Number: ${pdfEscape(custPhone)}) Tj ET`);
+      }
 
-      y -= custBoxH + 14;
+      if (showDist && (distName || distContact)) {
+        if (distName) {
+          ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 195} ${y - 16} Td (${pdfEscape('Prepared By: ' + distName)}) Tj ET`);
+        }
+        if (distContact) {
+          ops.push(`BT /F1 9 Tf ${pageWidth - margin - 195} ${y - 31} Td (${pdfEscape('Contact: ' + distContact)}) Tj ET`);
+        }
+        if (showTier) {
+          ops.push(`BT /F2 8.5 Tf ${pageWidth - margin - 195} ${y - 43} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`);
+        }
+      } else if (showTier) {
+        ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 175} ${y - 22} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`);
+      }
+
+      y -= custBoxH + 12;
 
       const thH = 24;
       ops.push('0.118 0.337 0.165 rg');
@@ -236,26 +291,28 @@
 
       const colNo = margin + 8;
       const colCode = margin + 30;
-      const colName = margin + 82;
-      const colVp = margin + 305;
-      const colUnit = margin + 355;
-      const colQty = margin + 422;
-      const colTotVp = margin + 452;
-      const colTotal = margin + 498;
+      const colName = showCode ? margin + 82 : margin + 32;
+      const colVp = margin + 295;
+      const colUnit = margin + 345;
+      const colQty = margin + 418;
+      const colTotVp = margin + 450;
+      const colTotal = margin + 496;
 
       ops.push('1 1 1 rg');
       ops.push(`BT /F2 8.5 Tf ${colNo} ${y - 15} Td (#) Tj ET`);
-      ops.push(`BT /F2 8.5 Tf ${colCode} ${y - 15} Td (Code) Tj ET`);
+      if (showCode) ops.push(`BT /F2 8.5 Tf ${colCode} ${y - 15} Td (Code) Tj ET`);
       ops.push(`BT /F2 8.5 Tf ${colName} ${y - 15} Td (Product Name) Tj ET`);
-      ops.push(`BT /F2 8.5 Tf ${colVp} ${y - 15} Td (Unit VP) Tj ET`);
+      if (showUnitVp) ops.push(`BT /F2 8.5 Tf ${colVp} ${y - 15} Td (Unit VP) Tj ET`);
       ops.push(`BT /F2 8.5 Tf ${colUnit} ${y - 15} Td (Unit Price) Tj ET`);
       ops.push(`BT /F2 8.5 Tf ${colQty} ${y - 15} Td (Qty) Tj ET`);
-      ops.push(`BT /F2 8.5 Tf ${colTotVp} ${y - 15} Td (Tot VP) Tj ET`);
+      if (showTotVp) ops.push(`BT /F2 8.5 Tf ${colTotVp} ${y - 15} Td (Tot VP) Tj ET`);
       ops.push(`BT /F2 8.5 Tf ${colTotal} ${y - 15} Td (Total) Tj ET`);
 
       y -= thH;
 
       const rowH = 21;
+      const maxNameChars = showCode && showUnitVp ? 40 : 48;
+
       if (pageItems.length === 0) {
         ops.push('0.4 0.45 0.42 rg');
         ops.push(`BT /F1 10 Tf ${margin + 180} ${y - 25} Td (No products selected in cart.) Tj ET`);
@@ -270,18 +327,18 @@
           ops.push('0.89 0.92 0.90 RG 0.5 w');
           ops.push(`${margin} ${y - rowH} m ${margin + contentWidth} ${y - rowH} l S`);
 
-          const pName = toAscii(item.p.name).slice(0, 40);
+          const pName = toAscii(item.p.name).slice(0, maxNameChars);
           const pCode = toAscii(item.p.code || '-');
           const unitVp = Number(item.p.vp || 0);
 
           ops.push('0.078 0.129 0.106 rg');
           ops.push(`BT /F1 8.5 Tf ${colNo} ${y - 14} Td (${globalIdx}) Tj ET`);
-          ops.push(`BT /F1 8.5 Tf ${colCode} ${y - 14} Td (${pdfEscape(pCode)}) Tj ET`);
+          if (showCode) ops.push(`BT /F1 8.5 Tf ${colCode} ${y - 14} Td (${pdfEscape(pCode)}) Tj ET`);
           ops.push(`BT /F2 8.5 Tf ${colName} ${y - 14} Td (${pdfEscape(pName)}) Tj ET`);
-          ops.push(`BT /F1 8.5 Tf ${colVp} ${y - 14} Td (${unitVp.toFixed(2)}) Tj ET`);
+          if (showUnitVp) ops.push(`BT /F1 8.5 Tf ${colVp} ${y - 14} Td (${unitVp.toFixed(2)}) Tj ET`);
           ops.push(`BT /F1 8.5 Tf ${colUnit} ${y - 14} Td (${pdfEscape(fmtRs(item.unitPrice))}) Tj ET`);
           ops.push(`BT /F2 8.5 Tf ${colQty + 4} ${y - 14} Td (${item.qty}) Tj ET`);
-          ops.push(`BT /F1 8.5 Tf ${colTotVp} ${y - 14} Td (${item.lineVp.toFixed(2)}) Tj ET`);
+          if (showTotVp) ops.push(`BT /F1 8.5 Tf ${colTotVp} ${y - 14} Td (${item.lineVp.toFixed(2)}) Tj ET`);
           ops.push(`BT /F2 8.5 Tf ${colTotal - 4} ${y - 14} Td (${pdfEscape(fmtRs(item.lineTotal))}) Tj ET`);
 
           y -= rowH;
@@ -290,24 +347,43 @@
 
       if (pageIdx === pages.length - 1) {
         y -= 14;
-        const boxW = 235;
+        const boxW = 240;
         const boxX = pageWidth - margin - boxW;
-        const boxH = 112;
+
+        const summaryLines = [];
+        summaryLines.push({ text: `Total Items: ${cartItems.length}   |   Total Qty: ${totalQty}` });
+        if (showTotVp) {
+          summaryLines.push({ text: `Total Volume Points: ${totalVp.toFixed(2)} VP`, bold: true });
+        }
+        if (showMrpSavings) {
+          summaryLines.push({ text: `Total MRP Value: ${fmtRs(totalMrp)}` });
+          if (totalSavings > 0) {
+            summaryLines.push({ text: `Savings vs MRP: -${fmtRs(totalSavings)} (${savingsPercent}%)`, bold: true, green: true });
+          }
+        }
+
+        const boxH = summaryLines.length * 17 + 44;
+
+        if (customNote) {
+          ops.push('0.118 0.337 0.165 rg');
+          ops.push(`BT /F2 9 Tf ${margin} ${y - 16} Td (Note:) Tj ET`);
+          ops.push('0.25 0.32 0.28 rg');
+          ops.push(`BT /F1 8.5 Tf ${margin} ${y - 30} Td (${pdfEscape(customNote.slice(0, 65))}) Tj ET`);
+          if (customNote.length > 65) {
+            ops.push(`BT /F1 8.5 Tf ${margin} ${y - 43} Td (${pdfEscape(customNote.slice(65, 130))}) Tj ET`);
+          }
+        }
 
         ops.push('0.957 0.969 0.961 rg');
         ops.push(`${boxX} ${y - boxH} ${boxW} ${boxH} re f`);
         ops.push('0.77 0.83 0.79 RG 0.8 w');
         ops.push(`${boxX} ${y - boxH} ${boxW} ${boxH} re S`);
 
-        ops.push('0.078 0.129 0.106 rg');
-        ops.push(`BT /F1 9 Tf ${boxX + 12} ${y - 18} Td (Total Items: ${cartItems.length}   |   Total Qty: ${totalQty}) Tj ET`);
-        ops.push(`BT /F2 9.5 Tf ${boxX + 12} ${y - 35} Td (Total Volume Points: ${totalVp.toFixed(2)} VP) Tj ET`);
-        ops.push(`BT /F1 9 Tf ${boxX + 12} ${y - 52} Td (Total MRP Value: ${pdfEscape(fmtRs(totalMrp))}) Tj ET`);
-
-        if (totalSavings > 0) {
-          ops.push('0.082 0.502 0.239 rg');
-          ops.push(`BT /F2 9 Tf ${boxX + 12} ${y - 68} Td (Savings vs MRP: -${pdfEscape(fmtRs(totalSavings))} (${savingsPercent}%)) Tj ET`);
-        }
+        summaryLines.forEach((line, lIdx) => {
+          ops.push(line.green ? '0.082 0.502 0.239 rg' : '0.078 0.129 0.106 rg');
+          const font = line.bold ? '/F2 9.5' : '/F1 9';
+          ops.push(`BT ${font} Tf ${boxX + 12} ${y - 18 - lIdx * 17} Td (${pdfEscape(line.text)}) Tj ET`);
+        });
 
         ops.push('0.118 0.337 0.165 rg');
         ops.push(`${boxX} ${y - boxH} ${boxW} 32 re f`);
@@ -315,12 +391,15 @@
         ops.push(`BT /F2 11.5 Tf ${boxX + 12} ${y - boxH + 11} Td (GRAND TOTAL: ${pdfEscape(fmtRs(totalPrice))}) Tj ET`);
       }
 
-      const footY = margin + 18;
-      ops.push('0.85 0.88 0.86 RG 0.6 w');
-      ops.push(`${margin} ${footY + 14} m ${pageWidth - margin} ${footY + 14} l S`);
-      ops.push('0.35 0.42 0.38 rg');
-      ops.push(`BT /F1 8 Tf ${margin} ${footY} Td (Herbalife Price & Volume Point Estimate  |  Verify with official price list before transaction.) Tj ET`);
-      ops.push(`BT /F2 8 Tf ${margin} ${footY - 12} Td (Website created by: TANMOY DARI  |  Page ${pageIdx + 1} of ${pages.length}) Tj ET`);
+      if (showFooter) {
+        const footY = margin + 18;
+        ops.push('0.85 0.88 0.86 RG 0.6 w');
+        ops.push(`${margin} ${footY + 14} m ${pageWidth - margin} ${footY + 14} l S`);
+        ops.push('0.35 0.42 0.38 rg');
+        ops.push(`BT /F1 8 Tf ${margin} ${footY} Td (${pdfEscape(footerLine1.slice(0, 105))}) Tj ET`);
+        const creatorWithPage = footerCreator ? `${footerCreator}  |  Page ${pageIdx + 1} of ${pages.length}` : `Page ${pageIdx + 1} of ${pages.length}`;
+        ops.push(`BT /F2 8 Tf ${margin} ${footY - 12} Td (${pdfEscape(creatorWithPage)}) Tj ET`);
+      }
 
       pageStreams.push(ops.join('\n'));
     });
@@ -508,7 +587,9 @@
 
     const totalSavings = Math.max(0, totalMrp - totalPrice);
     const suggestions = getFilteredSuggestions();
-    const waHelpUrl = `https://wa.me/${(state.settings.whatsappNumber || '919433523525').replace(/\D/g, '')}?text=${encodeURIComponent(state.settings.whatsappMessage || 'Hello, I need help')}`;
+    const s = state.settings;
+    const waHelpUrl = `https://wa.me/${(s.whatsappNumber || '919433523525').replace(/\D/g, '')}?text=${encodeURIComponent(s.whatsappMessage || 'Hello, I need help')}`;
+    const dateFormatted = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
     root.innerHTML = `
       <div class="min-h-screen flex flex-col bg-[#F4F7F5] text-[#14211B]">
@@ -516,7 +597,7 @@
         <header class="no-print sticky top-0 z-30 bg-[#1E562A] text-white border-b border-[#164220] shadow-sm">
           <div class="max-w-[1200px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
             <a href="#calculator" data-nav="calculator" class="text-sm sm:text-xl font-extrabold tracking-tight text-white truncate max-w-[180px] sm:max-w-none">
-              ${escapeHtml(state.settings.brandTitle)}
+              ${escapeHtml(s.brandTitle)}
             </a>
             <nav class="hidden md:flex items-center gap-6 text-sm font-medium">
               <button data-nav="calculator" class="py-1 border-b-2 cursor-pointer ${state.tab === 'calculator' ? 'border-white text-white font-bold' : 'border-transparent text-white/80 hover:text-white'}">Calculator</button>
@@ -530,7 +611,7 @@
           </div>
         </header>
 
-        <!-- Mobile Navigation Bar (3 equal-width buttons, no Tier Matrix) -->
+        <!-- Mobile Navigation Bar (3 equal-width buttons) -->
         <div class="no-print md:hidden bg-white border-b border-[#DCE5DF] px-3 py-2 grid grid-cols-3 gap-1.5">
           <button data-nav="calculator" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate ${state.tab === 'calculator' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#4A5D54]'}">Calculator ${cartItems.length > 0 ? `(${cartItems.length})` : ''}</button>
           <button data-nav="catalog" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate ${state.tab === 'catalog' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#4A5D54]'}">Price List (${activeProducts.length})</button>
@@ -542,8 +623,8 @@
         <main class="no-print flex-1 max-w-[1200px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
-              <h1 class="text-base sm:text-xl font-bold text-[#14211B]">${escapeHtml(state.settings.pageHeading)}</h1>
-              <p class="text-xs text-[#5A6B63]">${escapeHtml(state.settings.pageSubtitle)}</p>
+              <h1 class="text-base sm:text-xl font-bold text-[#14211B]">${escapeHtml(s.pageHeading)}</h1>
+              <p class="text-xs text-[#5A6B63]">${escapeHtml(s.pageSubtitle)}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button data-nav="${state.tab === 'admin' ? 'calculator' : 'admin'}" class="px-3 py-2 text-xs font-bold rounded-lg border border-[#1E562A] ${state.tab === 'admin' ? 'bg-[#1E562A] text-white' : 'bg-white text-[#1E562A]'} cursor-pointer">
@@ -558,18 +639,18 @@
 
         <footer class="no-print mt-auto py-6 px-4 text-center text-[#5A6B63] text-xs leading-relaxed border-t border-[#DCE5DF] bg-white">
           <div class="max-w-[900px] mx-auto space-y-1">
-            <p>${escapeHtml(state.settings.footerLine1)}</p>
-            <p class="font-semibold text-[#2F3E37]">${escapeHtml(state.settings.footerLine2)}</p>
+            <p>${escapeHtml(s.footerLine1)}</p>
+            <p class="font-semibold text-[#2F3E37]">${escapeHtml(s.footerLine2)}</p>
           </div>
         </footer>
 
-        ${state.settings.whatsappEnabled ? `
+        ${s.whatsappEnabled ? `
           <a href="${waHelpUrl}" target="_blank" rel="noopener noreferrer" class="no-print fixed left-4 bottom-4 z-40 bg-[#25D366] text-white px-4 py-2.5 rounded-full font-bold text-xs sm:text-sm shadow-lg">
-            💬 ${escapeHtml(state.settings.whatsappButtonLabel || 'Help')}
+            💬 ${escapeHtml(s.whatsappButtonLabel || 'Help')}
           </a>
         ` : ''}
 
-        <!-- PDF Invoice Preview Modal -->
+        <!-- PDF Invoice Preview Modal (Reflects all Admin Panel Invoice & PDF Settings) -->
         ${state.invoiceModalOpen ? `
           <div class="no-print fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <div class="bg-white border border-[#DCE5DF] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
@@ -580,40 +661,60 @@
               <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 text-xs">
                 <div class="flex flex-wrap justify-between gap-2 pb-3 border-b border-[#DCE5DF]">
                   <div>
-                    <div class="text-base sm:text-lg font-extrabold text-[#1E562A]">${escapeHtml(state.settings.brandTitle)}</div>
-                    <div class="text-[#5A6B63]">Customer Price & Volume Point Estimate</div>
+                    <div class="text-base sm:text-lg font-extrabold text-[#1E562A]">${escapeHtml(s.invoiceTitle || s.brandTitle)}</div>
+                    <div class="text-[#5A6B63]">${escapeHtml(s.invoiceSubtitle || 'Customer Price & Volume Point Estimate')}</div>
                   </div>
-                  <div class="text-right font-mono">
-                    <div>Tier: <strong>${escapeHtml(tierLabels[state.tier])}</strong></div>
+                  <div class="text-right font-mono space-y-0.5">
+                    ${s.pdfShowDate !== false ? `<div>Date: <strong>${dateFormatted}</strong></div>` : ''}
+                    ${s.pdfShowTier !== false ? `<div>Tier: <strong>${escapeHtml(tierLabels[state.tier])}</strong></div>` : ''}
+                    ${s.pdfShowDistributorInfo !== false && s.distributorName ? `<div>Prepared By: <strong>${escapeHtml(s.distributorName)}</strong></div>` : ''}
+                    ${s.pdfShowDistributorInfo !== false && s.distributorContact ? `<div>Contact: <strong>${escapeHtml(s.distributorContact)}</strong></div>` : ''}
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-[#F4F7F5] p-3 rounded-xl">
                   <div><span class="text-[#5A6B63] block">Customer Name:</span><strong>${escapeHtml(state.customerName || '—')}</strong></div>
-                  <div><span class="text-[#5A6B63] block">Phone Number:</span><strong class="font-mono">${escapeHtml(state.customerPhone || '—')}</strong></div>
+                  ${s.pdfShowCustomerPhone !== false ? `<div><span class="text-[#5A6B63] block">Phone Number:</span><strong class="font-mono">${escapeHtml(state.customerPhone || '—')}</strong></div>` : ''}
                 </div>
                 <div class="overflow-x-auto border border-[#DCE5DF] rounded-xl">
                   <table class="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr class="bg-[#F4F7F5] border-b border-[#DCE5DF] font-bold">
-                        <th class="p-2">Product</th><th class="p-2 text-right">Unit</th><th class="p-2 text-center">Qty</th><th class="p-2 text-right">VP</th><th class="p-2 text-right">Total</th>
+                        ${s.pdfShowCode !== false ? `<th class="p-2">Code</th>` : ''}
+                        <th class="p-2">Product</th>
+                        ${s.pdfShowUnitVp !== false ? `<th class="p-2 text-right">Unit VP</th>` : ''}
+                        <th class="p-2 text-right">Unit Price</th>
+                        <th class="p-2 text-center">Qty</th>
+                        ${s.pdfShowTotalVp !== false ? `<th class="p-2 text-right">Tot VP</th>` : ''}
+                        <th class="p-2 text-right">Total</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-[#EDF2EE]">
                       ${cartItems.map((item) => `
                         <tr>
+                          ${s.pdfShowCode !== false ? `<td class="p-2 font-mono text-[#5A6B63]">${escapeHtml(item.p.code || '—')}</td>` : ''}
                           <td class="p-2 font-semibold">${escapeHtml(item.p.name)}</td>
+                          ${s.pdfShowUnitVp !== false ? `<td class="p-2 text-right font-mono">${Number(item.p.vp || 0).toFixed(2)}</td>` : ''}
                           <td class="p-2 text-right font-mono">${formatMoney(item.unitPrice)}</td>
                           <td class="p-2 text-center font-mono font-bold">${item.qty}</td>
-                          <td class="p-2 text-right font-mono">${item.lineVp.toFixed(2)}</td>
+                          ${s.pdfShowTotalVp !== false ? `<td class="p-2 text-right font-mono">${item.lineVp.toFixed(2)}</td>` : ''}
                           <td class="p-2 text-right font-mono font-bold">${formatMoney(item.lineTotal)}</td>
                         </tr>
                       `).join('')}
                     </tbody>
                   </table>
                 </div>
-                <div class="bg-[#EDF7F0] p-3 rounded-xl flex flex-wrap items-center justify-between gap-2 font-bold text-sm">
-                  <span>Total Qty: ${totalQty} | Total VP: ${totalVp.toFixed(2)} VP</span>
-                  <span class="text-[#1E562A] text-base font-mono">Grand Total: ${formatMoney(totalPrice)}</span>
+                ${s.pdfCustomNote ? `<div class="text-xs font-semibold text-[#1E562A]">Note: ${escapeHtml(s.pdfCustomNote)}</div>` : ''}
+                <div class="bg-[#EDF7F0] p-3 rounded-xl space-y-1 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2 font-bold">
+                    <span>Total Qty: ${totalQty} ${s.pdfShowTotalVp !== false ? `| Total VP: ${totalVp.toFixed(2)} VP` : ''}</span>
+                    <span class="text-[#1E562A] text-base font-mono">Grand Total: ${formatMoney(totalPrice)}</span>
+                  </div>
+                  ${s.pdfShowMrpSavings !== false ? `
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[#15803D] font-mono">
+                      <span>Total MRP: ${formatMoney(totalMrp)}</span>
+                      ${totalSavings > 0 ? `<span>You Save: -${formatMoney(totalSavings)}</span>` : ''}
+                    </div>
+                  ` : ''}
                 </div>
               </div>
               <div class="px-4 sm:px-6 py-3.5 bg-[#F4F7F5] border-t border-[#DCE5DF] flex flex-wrap items-center justify-between gap-2">
@@ -627,19 +728,61 @@
           </div>
         ` : ''}
 
-        <!-- Print-Only Invoice View -->
+        <!-- Print-Only Invoice View (Reflects all Admin Panel Invoice & PDF Settings) -->
         <div class="hidden print-only p-6 text-black bg-white">
-          <h1 class="text-xl font-bold">${escapeHtml(state.settings.brandTitle)}</h1>
-          <p class="text-xs mb-3">Customer: <strong>${escapeHtml(state.customerName || '—')}</strong> | Phone: <strong>${escapeHtml(state.customerPhone || '—')}</strong> | Tier: <strong>${escapeHtml(tierLabels[state.tier])}</strong></p>
+          <div class="flex items-start justify-between border-b-2 border-[#1E562A] pb-3 mb-4">
+            <div>
+              <h1 class="text-xl font-bold text-[#1E562A]">${escapeHtml(s.invoiceTitle || s.brandTitle)}</h1>
+              <p class="text-xs text-gray-600">${escapeHtml(s.invoiceSubtitle || '')}</p>
+            </div>
+            <div class="text-right text-xs font-mono">
+              ${s.pdfShowDate !== false ? `<div>Date: ${dateFormatted}</div>` : ''}
+              ${s.pdfShowTier !== false ? `<div>Price Tier: <strong>${escapeHtml(tierLabels[state.tier])}</strong></div>` : ''}
+              ${s.pdfShowDistributorInfo !== false && s.distributorName ? `<div>Prepared By: ${escapeHtml(s.distributorName)}</div>` : ''}
+              ${s.pdfShowDistributorInfo !== false && s.distributorContact ? `<div>Contact: ${escapeHtml(s.distributorContact)}</div>` : ''}
+            </div>
+          </div>
+          <p class="text-xs mb-3 py-2 px-3 bg-gray-100 rounded">
+            Customer: <strong>${escapeHtml(state.customerName || '—')}</strong>
+            ${s.pdfShowCustomerPhone !== false ? ` | Phone: <strong>${escapeHtml(state.customerPhone || '—')}</strong>` : ''}
+          </p>
           <table class="w-full text-left border-collapse text-xs mb-4">
             <thead>
-              <tr class="border-b border-black"><th class="py-1">Code</th><th class="py-1">Product</th><th class="py-1 text-right">Unit</th><th class="py-1 text-center">Qty</th><th class="py-1 text-right">VP</th><th class="py-1 text-right">Total</th></tr>
+              <tr class="border-b border-black">
+                ${s.pdfShowCode !== false ? `<th class="py-1">Code</th>` : ''}
+                <th class="py-1">Product</th>
+                ${s.pdfShowUnitVp !== false ? `<th class="py-1 text-right">Unit VP</th>` : ''}
+                <th class="py-1 text-right">Unit Price</th>
+                <th class="py-1 text-center">Qty</th>
+                ${s.pdfShowTotalVp !== false ? `<th class="py-1 text-right">Tot VP</th>` : ''}
+                <th class="py-1 text-right">Total</th>
+              </tr>
             </thead>
             <tbody>
-              ${cartItems.map((item) => `<tr class="border-b border-gray-300"><td class="py-1 font-mono">${escapeHtml(item.p.code || '—')}</td><td class="py-1">${escapeHtml(item.p.name)}</td><td class="py-1 text-right font-mono">${formatMoney(item.unitPrice)}</td><td class="py-1 text-center font-mono">${item.qty}</td><td class="py-1 text-right font-mono">${item.lineVp.toFixed(2)}</td><td class="py-1 text-right font-mono font-bold">${formatMoney(item.lineTotal)}</td></tr>`).join('')}
+              ${cartItems.map((item) => `
+                <tr class="border-b border-gray-300">
+                  ${s.pdfShowCode !== false ? `<td class="py-1 font-mono">${escapeHtml(item.p.code || '—')}</td>` : ''}
+                  <td class="py-1">${escapeHtml(item.p.name)}</td>
+                  ${s.pdfShowUnitVp !== false ? `<td class="py-1 text-right font-mono">${Number(item.p.vp || 0).toFixed(2)}</td>` : ''}
+                  <td class="py-1 text-right font-mono">${formatMoney(item.unitPrice)}</td>
+                  <td class="py-1 text-center font-mono">${item.qty}</td>
+                  ${s.pdfShowTotalVp !== false ? `<td class="py-1 text-right font-mono">${item.lineVp.toFixed(2)}</td>` : ''}
+                  <td class="py-1 text-right font-mono font-bold">${formatMoney(item.lineTotal)}</td>
+                </tr>
+              `).join('')}
             </tbody>
           </table>
-          <div class="text-right font-bold text-sm">Total Quantity: ${totalQty} | Total VP: ${totalVp.toFixed(2)} VP | Grand Total: ${formatMoney(totalPrice)}</div>
+          ${s.pdfCustomNote ? `<p class="text-xs font-semibold mb-2">Note: ${escapeHtml(s.pdfCustomNote)}</p>` : ''}
+          <div class="text-right font-bold text-sm space-y-1">
+            <div>Total Quantity: ${totalQty} ${s.pdfShowTotalVp !== false ? `| Total VP: ${totalVp.toFixed(2)} VP` : ''}</div>
+            ${s.pdfShowMrpSavings !== false ? `<div class="text-xs">Total MRP: ${formatMoney(totalMrp)} ${totalSavings > 0 ? `| Savings: -${formatMoney(totalSavings)}` : ''}</div>` : ''}
+            <div class="text-base">Grand Total: ${formatMoney(totalPrice)}</div>
+          </div>
+          ${s.pdfShowFooter !== false ? `
+            <div class="mt-6 pt-3 border-t border-gray-200 text-center text-[10px] text-gray-500">
+              ${escapeHtml(s.footerLine1)}<br/>${escapeHtml(s.footerLine2)}
+            </div>
+          ` : ''}
         </div>
       </div>
     `;
@@ -863,7 +1006,7 @@
             <h2 class="text-lg font-extrabold text-[#14211B]">Admin Panel Login</h2>
             <span class="px-2.5 py-0.5 text-[11px] font-bold rounded bg-[#FEF2F2] text-[#B91C1C]">Locked</span>
           </div>
-          <p class="text-xs text-[#5A6B63]">প্রোডাক্ট, দাম (MRP, 25%, 35%, 42%, 50%), VP এবং ওয়েবসাইট সেটিংস পরিবর্তন করতে Admin Password দিয়ে Login করুন।</p>
+          <p class="text-xs text-[#5A6B63]">প্রোডাক্ট, দাম (MRP, 25%, 35%, 42%, 50%), VP, প্রিন্ট ইনভয়েস ও PDF সেটিংস পরিবর্তন করতে Admin Password দিয়ে Login করুন।</p>
           <input id="inputAdminPin" type="password" placeholder="Enter Admin Password" class="w-full h-11 px-3.5 text-sm font-mono border border-[#C5D3CB] rounded-xl" />
           <button id="btnUnlockAdmin" class="w-full py-3 bg-[#1E562A] text-white text-sm font-bold rounded-xl cursor-pointer">Login to Admin Panel</button>
         </section>
@@ -874,6 +1017,7 @@
     const filteredAdminProducts = state.products
       .map((p, idx) => ({ p, idx }))
       .filter(({ p }) => !q || ((p.code || '') + ' ' + (p.name || '')).toLowerCase().includes(q));
+    const s = state.settings;
 
     return `
       <section class="bg-white border border-[#DCE5DF] rounded-xl p-3.5 sm:p-5 space-y-4">
@@ -885,7 +1029,7 @@
                 Logged In · Firebase ${state.firebaseConnected ? 'Live' : 'Ready'}
               </span>
             </div>
-            <p class="text-xs text-[#5A6B63] mt-0.5">যেকোনো প্রোডাক্ট বা সেটিংস পরিবর্তন করে "Save All to Firebase" চাপুন। কাজ শেষ হলে "Logout Admin" বাটনে ক্লিক করুন।</p>
+            <p class="text-xs text-[#5A6B63] mt-0.5">যেকোনো প্রোডাক্ট বা PDF ইনভয়েস সেটিংস পরিবর্তন করে "Save All to Firebase" চাপুন। কাজ শেষ হলে "Logout Admin" বাটনে ক্লিক করুন।</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btnAddNewProduct" class="px-3 py-2 text-xs font-bold bg-[#EDF7F0] text-[#1E562A] border border-[#1E562A] rounded-lg cursor-pointer">+ Add Product</button>
@@ -894,12 +1038,97 @@
           </div>
         </div>
 
-        <!-- Admin Sub-navigation -->
-        <div class="grid grid-cols-3 gap-1.5 border-b border-[#EDF2EE] pb-3">
+        <!-- Admin Sub-navigation (4 clear tabs including PDF & Invoice Manager) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 border-b border-[#EDF2EE] pb-3">
           <button data-admin-tab="products" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'products' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">Products (${state.products.length})</button>
-          <button data-admin-tab="settings" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'settings' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">Site Settings</button>
+          <button data-admin-tab="invoice" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'invoice' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">PDF & Print Invoice</button>
+          <button data-admin-tab="settings" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'settings' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">Site & WhatsApp</button>
           <button data-admin-tab="backup" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'backup' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">Backup / Export</button>
         </div>
+
+        ${
+          state.adminSubTab === 'invoice'
+            ? `
+          <div class="space-y-4">
+            <div class="p-3.5 sm:p-4 bg-[#F4F7F5] border border-[#DCE5DF] rounded-xl space-y-3">
+              <div>
+                <h3 class="text-sm font-bold text-[#14211B]">Print Invoice ও PDF ফাইলে কী কী দেখাবে তা বেছে নিন (Show / Hide Items on Bill)</h3>
+                <p class="text-xs text-[#5A6B63]">যে তথ্যগুলো প্রিন্ট বা PDF বিলে রাখতে চান সেগুলোতে টিক (✓) দিন, আর যা দেখাতে চান না তার টিক তুলে দিয়ে "Save All to Firebase" চাপুন।</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowDate" type="checkbox" ${s.pdfShowDate !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Date (তারিখ দেখাবে)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowTier" type="checkbox" ${s.pdfShowTier !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Price Tier % (যেমন 35%, 50% দেখাবে)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowPhone" type="checkbox" ${s.pdfShowCustomerPhone !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Customer Phone (কাস্টমারের ফোন নম্বর)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowDist" type="checkbox" ${s.pdfShowDistributorInfo !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Distributor Info (Prepared By নাম ও ফোন)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowCode" type="checkbox" ${s.pdfShowCode !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Product Code Column (Stock No কলাম)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowUnitVp" type="checkbox" ${s.pdfShowUnitVp !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Unit VP Column (প্রতি পিসের VP)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowTotalVp" type="checkbox" ${s.pdfShowTotalVp !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Total VP (মোট Volume Points দেখাবে)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowMrpSavings" type="checkbox" ${s.pdfShowMrpSavings !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show MRP & Savings (মোট MRP ও ছাড়ের হিসাব)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                  <input id="chkPdfShowFooter" type="checkbox" ${s.pdfShowFooter !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
+                  <span>Show Bottom Footer Text (নিচের ডিসক্লেইমার)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#F4F7F5] p-3.5 sm:p-4 rounded-xl">
+              <div>
+                <label class="block text-xs font-bold mb-1">PDF / Print Invoice Header Title</label>
+                <input id="setInvoiceTitle" type="text" value="${escapeHtml(s.invoiceTitle || 'HERBALIFE')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">PDF / Print Invoice Subtitle</label>
+                <input id="setInvoiceSubtitle" type="text" value="${escapeHtml(s.invoiceSubtitle || 'Price & Volume Point Estimate')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Prepared By / Distributor Name</label>
+                <input id="setDistributorName" type="text" value="${escapeHtml(s.distributorName || 'TANMOY DARI')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Distributor Phone / Contact</label>
+                <input id="setDistributorContact" type="text" value="${escapeHtml(s.distributorContact || '+91 9433523525')}" class="w-full h-10 px-3 text-xs font-mono bg-white border border-[#C5D3CB] rounded-lg" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold mb-1">Custom Note / Thank You Message on Bill (Optional)</label>
+                <input id="setPdfCustomNote" type="text" value="${escapeHtml(s.pdfCustomNote || '')}" placeholder="e.g. Thank you for choosing Herbalife Nutrition!" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">PDF Footer Line 1 (English Disclaimer)</label>
+                <input id="setPdfFooterText" type="text" value="${escapeHtml(s.pdfFooterText || '')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">PDF Footer Creator Credit (Line 2)</label>
+                <input id="setPdfCreatorText" type="text" value="${escapeHtml(s.pdfCreatorText || '')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              </div>
+            </div>
+          </div>
+        `
+            : ''
+        }
 
         ${
           state.adminSubTab === 'settings'
@@ -907,39 +1136,39 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#F4F7F5] p-3.5 sm:p-4 rounded-xl">
             <div>
               <label class="block text-xs font-bold mb-1">Brand Title (Header)</label>
-              <input id="setBrandTitle" type="text" value="${escapeHtml(state.settings.brandTitle)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setBrandTitle" type="text" value="${escapeHtml(s.brandTitle)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">Page Heading</label>
-              <input id="setPageHeading" type="text" value="${escapeHtml(state.settings.pageHeading)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setPageHeading" type="text" value="${escapeHtml(s.pageHeading)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold mb-1">Page Subtitle</label>
-              <input id="setPageSubtitle" type="text" value="${escapeHtml(state.settings.pageSubtitle)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setPageSubtitle" type="text" value="${escapeHtml(s.pageSubtitle)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">WhatsApp Help Number</label>
-              <input id="setWhatsappNumber" type="text" value="${escapeHtml(state.settings.whatsappNumber)}" class="w-full h-10 px-3 text-xs font-mono bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setWhatsappNumber" type="text" value="${escapeHtml(s.whatsappNumber)}" class="w-full h-10 px-3 text-xs font-mono bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">WhatsApp Pre-filled Message</label>
-              <input id="setWhatsappMessage" type="text" value="${escapeHtml(state.settings.whatsappMessage)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setWhatsappMessage" type="text" value="${escapeHtml(s.whatsappMessage)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">WhatsApp Button Label</label>
-              <input id="setWhatsappButtonLabel" type="text" value="${escapeHtml(state.settings.whatsappButtonLabel || 'Help')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setWhatsappButtonLabel" type="text" value="${escapeHtml(s.whatsappButtonLabel || 'Help')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">Admin Password</label>
-              <input id="setAdminPin" type="text" value="${escapeHtml(state.settings.adminPin || 'Dari@2026')}" class="w-full h-10 px-3 text-xs font-mono bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setAdminPin" type="text" value="${escapeHtml(s.adminPin || 'Dari@2026')}" class="w-full h-10 px-3 text-xs font-mono bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold mb-1">Footer Disclaimer (Line 1)</label>
-              <input id="setFooterLine1" type="text" value="${escapeHtml(state.settings.footerLine1)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setFooterLine1" type="text" value="${escapeHtml(s.footerLine1)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold mb-1">Footer Creator Credit (Line 2)</label>
-              <input id="setFooterLine2" type="text" value="${escapeHtml(state.settings.footerLine2)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <input id="setFooterLine2" type="text" value="${escapeHtml(s.footerLine2)}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
           </div>
         `
@@ -969,7 +1198,7 @@
             <span class="text-xs text-[#5A6B63]">Showing ${filteredAdminProducts.length} of ${state.products.length} products</span>
           </div>
 
-          <!-- Mobile Admin Product Cards (Easy editing on any mobile phone!) -->
+          <!-- Mobile Admin Product Cards -->
           <div class="sm:hidden space-y-3">
             ${filteredAdminProducts
               .map(
@@ -1050,6 +1279,7 @@
     const ap = document.getElementById('setAdminPin');
     const fl1 = document.getElementById('setFooterLine1');
     const fl2 = document.getElementById('setFooterLine2');
+
     if (bt) state.settings.brandTitle = bt.value;
     if (ph) state.settings.pageHeading = ph.value;
     if (ps) state.settings.pageSubtitle = ps.value;
@@ -1059,6 +1289,43 @@
     if (ap) state.settings.adminPin = ap.value;
     if (fl1) state.settings.footerLine1 = fl1.value;
     if (fl2) state.settings.footerLine2 = fl2.value;
+
+    // PDF & Print Invoice Settings
+    const invTitle = document.getElementById('setInvoiceTitle');
+    const invSub = document.getElementById('setInvoiceSubtitle');
+    const distName = document.getElementById('setDistributorName');
+    const distCon = document.getElementById('setDistributorContact');
+    const custNote = document.getElementById('setPdfCustomNote');
+    const pdfFoot = document.getElementById('setPdfFooterText');
+    const pdfCr = document.getElementById('setPdfCreatorText');
+
+    if (invTitle) state.settings.invoiceTitle = invTitle.value;
+    if (invSub) state.settings.invoiceSubtitle = invSub.value;
+    if (distName) state.settings.distributorName = distName.value;
+    if (distCon) state.settings.distributorContact = distCon.value;
+    if (custNote) state.settings.pdfCustomNote = custNote.value;
+    if (pdfFoot) state.settings.pdfFooterText = pdfFoot.value;
+    if (pdfCr) state.settings.pdfCreatorText = pdfCr.value;
+
+    const chkDate = document.getElementById('chkPdfShowDate');
+    const chkTier = document.getElementById('chkPdfShowTier');
+    const chkPhone = document.getElementById('chkPdfShowPhone');
+    const chkDist = document.getElementById('chkPdfShowDist');
+    const chkCode = document.getElementById('chkPdfShowCode');
+    const chkUnitVp = document.getElementById('chkPdfShowUnitVp');
+    const chkTotVp = document.getElementById('chkPdfShowTotalVp');
+    const chkMrpSav = document.getElementById('chkPdfShowMrpSavings');
+    const chkFoot = document.getElementById('chkPdfShowFooter');
+
+    if (chkDate) state.settings.pdfShowDate = chkDate.checked;
+    if (chkTier) state.settings.pdfShowTier = chkTier.checked;
+    if (chkPhone) state.settings.pdfShowCustomerPhone = chkPhone.checked;
+    if (chkDist) state.settings.pdfShowDistributorInfo = chkDist.checked;
+    if (chkCode) state.settings.pdfShowCode = chkCode.checked;
+    if (chkUnitVp) state.settings.pdfShowUnitVp = chkUnitVp.checked;
+    if (chkTotVp) state.settings.pdfShowTotalVp = chkTotVp.checked;
+    if (chkMrpSav) state.settings.pdfShowMrpSavings = chkMrpSav.checked;
+    if (chkFoot) state.settings.pdfShowFooter = chkFoot.checked;
   }
 
   function downloadFile(filename, content, type) {
@@ -1194,7 +1461,7 @@
     }
 
     const openPdfFlow = () => {
-      if (!state.customerName.trim()) {
+      if (state.settings.requireCustomerNameForPdf !== false && !state.customerName.trim()) {
         if (state.tab === 'admin') state.tab = 'calculator';
         showToast('PDF ডাউনলোড করার আগে Customer Name লিখুন');
         setTimeout(() => {
@@ -1213,7 +1480,7 @@
     const pDirect = document.getElementById('btnDownloadPdfDirect');
     if (pDirect) {
       pDirect.onclick = () => {
-        if (!state.customerName.trim()) {
+        if (state.settings.requireCustomerNameForPdf !== false && !state.customerName.trim()) {
           openPdfFlow();
           return;
         }

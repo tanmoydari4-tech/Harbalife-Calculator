@@ -35,6 +35,18 @@ export interface SiteSettings {
   invoiceSubtitle: string;
   distributorName: string;
   distributorContact: string;
+  pdfShowDate: boolean;
+  pdfShowTier: boolean;
+  pdfShowCustomerPhone: boolean;
+  pdfShowDistributorInfo: boolean;
+  pdfShowCode: boolean;
+  pdfShowUnitVp: boolean;
+  pdfShowTotalVp: boolean;
+  pdfShowMrpSavings: boolean;
+  pdfShowFooter: boolean;
+  pdfCustomNote: string;
+  pdfFooterText: string;
+  pdfCreatorText: string;
   footerLine1: string;
   footerLine2: string;
   adminPin: string;
@@ -135,6 +147,19 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   invoiceSubtitle: 'Price & Volume Point Estimate',
   distributorName: 'TANMOY DARI',
   distributorContact: '+91 9433523525',
+  pdfShowDate: true,
+  pdfShowTier: true,
+  pdfShowCustomerPhone: true,
+  pdfShowDistributorInfo: true,
+  pdfShowCode: true,
+  pdfShowUnitVp: true,
+  pdfShowTotalVp: true,
+  pdfShowMrpSavings: true,
+  pdfShowFooter: true,
+  pdfCustomNote: 'Thank you for choosing Herbalife Nutrition!',
+  pdfFooterText:
+    'Herbalife Price & Volume Point Estimate | Verify with official price list before transaction.',
+  pdfCreatorText: 'Website created by: TANMOY DARI',
   footerLine1:
     'পণ্যের মূল্য ও ভলিউম পয়েন্টের তথ্য প্রদত্ত Herbalife Price List থেকে নেওয়া হয়েছে। লেনদেনের আগে বর্তমান অফিসিয়াল Price List-এর সঙ্গে তথ্য যাচাই করুন।',
   footerLine2:

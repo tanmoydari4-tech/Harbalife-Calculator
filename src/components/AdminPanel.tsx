@@ -1336,7 +1336,7 @@ export default function AdminPanel({
 
             <div>
               <label className="block text-xs font-bold text-[#4A5D54] mb-1">
-                PDF Invoice Brand Header
+                PDF / Print Invoice Header Title
               </label>
               <input
                 type="text"
@@ -1350,7 +1350,7 @@ export default function AdminPanel({
 
             <div>
               <label className="block text-xs font-bold text-[#4A5D54] mb-1">
-                PDF Invoice Subtitle
+                PDF / Print Invoice Subtitle
               </label>
               <input
                 type="text"
@@ -1364,7 +1364,7 @@ export default function AdminPanel({
 
             <div>
               <label className="block text-xs font-bold text-[#4A5D54] mb-1">
-                Distributor / Creator Name (Shown on Invoice)
+                Prepared By / Distributor Name (Shown on Invoice)
               </label>
               <input
                 type="text"
@@ -1388,6 +1388,177 @@ export default function AdminPanel({
                 }
                 className="w-full h-10 px-3 text-sm font-mono border border-[#C5D3CB] rounded-lg outline-none focus:border-[#1E562A]"
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-[#4A5D54] mb-1">
+                Custom Note / Thank You Message on Invoice & PDF (Optional)
+              </label>
+              <input
+                type="text"
+                value={draftSettings.pdfCustomNote ?? ''}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, pdfCustomNote: e.target.value })
+                }
+                placeholder="e.g. Thank you for choosing Herbalife Nutrition!"
+                className="w-full h-10 px-3 text-sm border border-[#C5D3CB] rounded-lg outline-none focus:border-[#1E562A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#4A5D54] mb-1">
+                PDF Footer Line 1 (English Disclaimer for PDF)
+              </label>
+              <input
+                type="text"
+                value={draftSettings.pdfFooterText ?? ''}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, pdfFooterText: e.target.value })
+                }
+                className="w-full h-10 px-3 text-sm border border-[#C5D3CB] rounded-lg outline-none focus:border-[#1E562A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#4A5D54] mb-1">
+                PDF Footer Creator Credit (Line 2)
+              </label>
+              <input
+                type="text"
+                value={draftSettings.pdfCreatorText ?? ''}
+                onChange={(e) =>
+                  setDraftSettings({ ...draftSettings, pdfCreatorText: e.target.value })
+                }
+                className="w-full h-10 px-3 text-sm border border-[#C5D3CB] rounded-lg outline-none focus:border-[#1E562A]"
+              />
+            </div>
+          </div>
+
+          {/* Print Invoice & PDF Show/Hide Checkboxes */}
+          <div className="p-4 bg-[#F4F7F5] border border-[#DCE5DF] rounded-xl space-y-3">
+            <div>
+              <h4 className="text-xs sm:text-sm font-bold text-[#14211B]">
+                Print Invoice ও PDF ফাইলে কী কী দেখাবে তা বেছে নিন (Show / Hide Items on Bill)
+              </h4>
+              <p className="text-xs text-[#5A6B63]">
+                যে অপশনগুলো প্রিন্ট বা PDF বিলে রাখতে চান সেগুলোতে টিক (✓) দিন, আর যা দেখাতে চান না তার টিক তুলে দিন।
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowDate !== false}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, pdfShowDate: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Date (তারিখ দেখাবে)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowTier !== false}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, pdfShowTier: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Price Tier % (যেমন 35%, 50% দেখাবে)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowCustomerPhone !== false}
+                  onChange={(e) =>
+                    setDraftSettings({
+                      ...draftSettings,
+                      pdfShowCustomerPhone: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Customer Phone (কাস্টমারের ফোন নম্বর)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowDistributorInfo !== false}
+                  onChange={(e) =>
+                    setDraftSettings({
+                      ...draftSettings,
+                      pdfShowDistributorInfo: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Distributor Info (Prepared By নাম ও ফোন)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowCode !== false}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, pdfShowCode: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Product Code Column (Stock No কলাম)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowUnitVp !== false}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, pdfShowUnitVp: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Unit VP Column (প্রতি পিসের VP)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowTotalVp !== false}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, pdfShowTotalVp: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Total VP (মোট Volume Points দেখাবে)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowMrpSavings !== false}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, pdfShowMrpSavings: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show MRP & Savings (মোট MRP ও কত টাকা ছাড়)</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold text-[#14211B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draftSettings.pdfShowFooter !== false}
+                  onChange={(e) =>
+                    setDraftSettings({ ...draftSettings, pdfShowFooter: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-[#1E562A]"
+                />
+                <span>Show Bottom Footer Text (নিচের ডিসক্লেইমার)</span>
+              </label>
             </div>
           </div>
 
