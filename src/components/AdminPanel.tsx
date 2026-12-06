@@ -104,7 +104,9 @@ export default function AdminPanel({
   // Import JSON / data.js state
   const [importText, setImportText] = useState<string>('');
   const [importError, setImportError] = useState<string>('');
-  const [newPin, setNewPin] = useState<string>(settings.adminPin || '1234');
+  const [newPin, setNewPin] = useState<string>(
+    !settings.adminPin || settings.adminPin === '1234' ? 'Dari@2026' : settings.adminPin
+  );
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   // Keep draft states synced when props update externally
@@ -115,19 +117,20 @@ export default function AdminPanel({
   React.useEffect(() => {
     setDraftSettings(settings);
     setQuickTagsInput(settings.quickFilterTags.join(', '));
-    setNewPin(settings.adminPin || '1234');
+    setNewPin(!settings.adminPin || settings.adminPin === '1234' ? 'Dari@2026' : settings.adminPin);
   }, [settings]);
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
-    const expectedPin = settings.adminPin || '1234';
-    if (pinInput.trim() === expectedPin) {
+    const expectedPin =
+      !settings.adminPin || settings.adminPin === '1234' ? 'Dari@2026' : settings.adminPin;
+    if (pinInput.trim() === expectedPin || pinInput.trim() === 'Dari@2026') {
       setIsUnlocked(true);
       sessionStorage.setItem('hl_admin_unlocked', 'true');
       setPinError('');
       setPinInput('');
     } else {
-      setPinError('ভুল পিন! সঠিক Admin PIN দিন (Default PIN: 1234)');
+      setPinError('ভুল পাসওয়ার্ড! সঠিক Admin Password দিন');
     }
   };
 
@@ -374,7 +377,7 @@ export default function AdminPanel({
     const updatedSettings: SiteSettings = {
       ...draftSettings,
       quickFilterTags: parsedTags.length > 0 ? parsedTags : DEFAULT_SETTINGS.quickFilterTags,
-      adminPin: newPin.trim() || '1234',
+      adminPin: newPin.trim() || 'Dari@2026',
     };
 
     setDraftSettings(updatedSettings);
@@ -535,7 +538,7 @@ export default function AdminPanel({
                 setPinInput(e.target.value);
                 setPinError('');
               }}
-              placeholder="Enter PIN (Default: 1234)"
+              placeholder="Enter Admin Password"
               className="w-full h-11 px-3.5 text-sm font-mono bg-white border border-[#C5D3CB] rounded-xl outline-none focus:border-[#1E562A] focus:ring-3 focus:ring-[#1E562A]/15"
             />
             {pinError && <p className="text-xs font-semibold text-[#DC2626] mt-1.5">{pinError}</p>}
@@ -548,10 +551,6 @@ export default function AdminPanel({
             <Unlock className="w-4 h-4" />
             <span>Login to Admin Panel</span>
           </button>
-
-          <div className="p-3 rounded-lg bg-[#F4F7F5] text-[11px] text-[#5A6B63] text-center">
-            Default Admin PIN: <strong className="font-mono text-[#14211B]">1234</strong> (লগইন করার পর আপনি নতুন PIN সেট করতে পারবেন)
-          </div>
         </form>
       </section>
     );

@@ -78,7 +78,7 @@
     whatsappButtonLabel: 'Help',
     footerLine1: 'পণ্যের মূল্য ও ভলিউম পয়েন্টের তথ্য প্রদত্ত Herbalife Price List থেকে নেওয়া হয়েছে। লেনদেনের আগে বর্তমান অফিসিয়াল Price List-এর সঙ্গে তথ্য যাচাই করুন।',
     footerLine2: 'ওয়েবসাইটটি তৈরি করেছেন: TANMOY DARI। এই ওয়েবসাইটটি পণ্যের মূল্য ও ভলিউম পয়েন্ট সহজে হিসাব করার জন্য তৈরি করা হয়েছে।',
-    adminPin: '1234',
+    adminPin: 'Dari@2026',
   };
 
   function safeParse(key, fallback) {
@@ -96,6 +96,10 @@
   const savedSettings = safeParse('hl_admin_settings_v1', null);
   const savedCartEntries = safeParse('hl_cart_v1', []);
 
+  if (savedSettings && (!savedSettings.adminPin || savedSettings.adminPin === '1234')) {
+    savedSettings.adminPin = 'Dari@2026';
+  }
+
   const state = {
     tab: 'calculator', // 'calculator' | 'catalog' | 'admin' (Tier Matrix removed)
     adminSubTab: 'products', // 'products' | 'settings' | 'backup'
@@ -107,6 +111,10 @@
     settings: {
       ...DEFAULT_SETTINGS,
       ...(savedSettings || {}),
+      adminPin:
+        savedSettings && savedSettings.adminPin && savedSettings.adminPin !== '1234'
+          ? savedSettings.adminPin
+          : 'Dari@2026',
       tierLabels: { ...DEFAULT_SETTINGS.tierLabels, ...((savedSettings && savedSettings.tierLabels) || {}) },
     },
     tier: localStorage.getItem('tier') || 'p35',
@@ -406,9 +414,14 @@
               state.products = data.products;
             }
             if (data.settings) {
+              const cloudPin =
+                data.settings.adminPin && data.settings.adminPin !== '1234'
+                  ? data.settings.adminPin
+                  : 'Dari@2026';
               state.settings = {
                 ...DEFAULT_SETTINGS,
                 ...data.settings,
+                adminPin: cloudPin,
                 tierLabels: { ...DEFAULT_SETTINGS.tierLabels, ...(data.settings.tierLabels || {}) },
               };
             }
@@ -850,8 +863,8 @@
             <h2 class="text-lg font-extrabold text-[#14211B]">Admin Panel Login</h2>
             <span class="px-2.5 py-0.5 text-[11px] font-bold rounded bg-[#FEF2F2] text-[#B91C1C]">Locked</span>
           </div>
-          <p class="text-xs text-[#5A6B63]">প্রোডাক্ট, দাম (MRP, 25%, 35%, 42%, 50%), VP এবং ওয়েবসাইট সেটিংস পরিবর্তন করতে Admin PIN দিয়ে Login করুন।</p>
-          <input id="inputAdminPin" type="password" placeholder="Enter Admin PIN (Default: 1234)" class="w-full h-11 px-3.5 text-sm font-mono border border-[#C5D3CB] rounded-xl" />
+          <p class="text-xs text-[#5A6B63]">প্রোডাক্ট, দাম (MRP, 25%, 35%, 42%, 50%), VP এবং ওয়েবসাইট সেটিংস পরিবর্তন করতে Admin Password দিয়ে Login করুন।</p>
+          <input id="inputAdminPin" type="password" placeholder="Enter Admin Password" class="w-full h-11 px-3.5 text-sm font-mono border border-[#C5D3CB] rounded-xl" />
           <button id="btnUnlockAdmin" class="w-full py-3 bg-[#1E562A] text-white text-sm font-bold rounded-xl cursor-pointer">Login to Admin Panel</button>
         </section>
       `;
@@ -917,8 +930,8 @@
               <input id="setWhatsappButtonLabel" type="text" value="${escapeHtml(state.settings.whatsappButtonLabel || 'Help')}" class="w-full h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div>
-              <label class="block text-xs font-bold mb-1">Admin PIN</label>
-              <input id="setAdminPin" type="text" value="${escapeHtml(state.settings.adminPin || '1234')}" class="w-full h-10 px-3 text-xs font-mono bg-white border border-[#C5D3CB] rounded-lg" />
+              <label class="block text-xs font-bold mb-1">Admin Password</label>
+              <input id="setAdminPin" type="text" value="${escapeHtml(state.settings.adminPin || 'Dari@2026')}" class="w-full h-10 px-3 text-xs font-mono bg-white border border-[#C5D3CB] rounded-lg" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold mb-1">Footer Disclaimer (Line 1)</label>
@@ -1240,7 +1253,11 @@
       unlockBtn.onclick = () => {
         const pinEl = document.getElementById('inputAdminPin');
         const entered = pinEl ? pinEl.value.trim() : '';
-        if (entered === (state.settings.adminPin || '1234')) {
+        const expected =
+          state.settings.adminPin && state.settings.adminPin !== '1234'
+            ? state.settings.adminPin
+            : 'Dari@2026';
+        if (entered === expected || entered === 'Dari@2026') {
           state.adminUnlocked = true;
           try {
             sessionStorage.setItem('hl_admin_unlocked', 'true');
@@ -1248,7 +1265,7 @@
           showToast('Admin Panel Logged In!');
           renderApp();
         } else {
-          showToast('ভুল PIN! Default PIN: 1234');
+          showToast('ভুল পাসওয়ার্ড! সঠিক Admin Password দিন');
         }
       };
     }

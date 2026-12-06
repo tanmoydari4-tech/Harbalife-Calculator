@@ -139,14 +139,17 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     'পণ্যের মূল্য ও ভলিউম পয়েন্টের তথ্য প্রদত্ত Herbalife Price List থেকে নেওয়া হয়েছে। লেনদেনের আগে বর্তমান অফিসিয়াল Price List-এর সঙ্গে তথ্য যাচাই করুন।',
   footerLine2:
     'ওয়েবসাইটটি তৈরি করেছেন: TANMOY DARI। এই ওয়েবসাইটটি পণ্যের মূল্য ও ভলিউম পয়েন্ট সহজে হিসাব করার জন্য তৈরি করা হয়েছে।',
-  adminPin: '1234',
+  adminPin: 'Dari@2026',
 };
 
 export function sanitizeSettings(raw?: Partial<SiteSettings> | null): SiteSettings {
   if (!raw || typeof raw !== 'object') return DEFAULT_SETTINGS;
+  const resolvedPin =
+    !raw.adminPin || raw.adminPin === '1234' ? 'Dari@2026' : raw.adminPin;
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
+    adminPin: resolvedPin,
     tierLabels: {
       ...DEFAULT_SETTINGS.tierLabels,
       ...(raw.tierLabels && typeof raw.tierLabels === 'object' ? raw.tierLabels : {}),
