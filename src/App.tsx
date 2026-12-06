@@ -1619,18 +1619,32 @@ export default function App() {
       {invoiceModalOpen && (
         <div className="no-print fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white border border-[#DCE5DF] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 bg-[#1E562A] text-white flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#1E562A] text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5" />
-                <h3 className="text-base font-bold">Customer Estimate / PDF Invoice Preview</h3>
+                <h3 className="text-sm sm:text-base font-bold">
+                  Customer Estimate / PDF Invoice Preview
+                </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setInvoiceModalOpen(false)}
-                className="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInvoiceModalOpen(false);
+                    setActiveTab('admin');
+                  }}
+                  className="px-2.5 py-1 text-xs font-bold bg-white/15 hover:bg-white/25 text-white rounded-lg cursor-pointer"
+                >
+                  ⚙️ Adjust PDF Options
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvoiceModalOpen(false)}
+                  className="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             <div className="p-6 overflow-y-auto space-y-5 flex-1">
@@ -1662,18 +1676,23 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F4F7F5] p-4 rounded-xl text-xs sm:text-sm">
-                <div>
-                  <span className="text-[#5A6B63] block text-xs">Customer Name</span>
-                  <strong className="text-[#14211B] font-bold">{customerName || '—'}</strong>
+              {(settings.pdfShowCustomerName !== false ||
+                settings.pdfShowCustomerPhone !== false) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F4F7F5] p-4 rounded-xl text-xs sm:text-sm">
+                  {settings.pdfShowCustomerName !== false && (
+                    <div>
+                      <span className="text-[#5A6B63] block text-xs">Customer Name</span>
+                      <strong className="text-[#14211B] font-bold">{customerName || '—'}</strong>
+                    </div>
+                  )}
+                  {settings.pdfShowCustomerPhone !== false && (
+                    <div>
+                      <span className="text-[#5A6B63] block text-xs">Phone Number</span>
+                      <strong className="text-[#14211B] font-mono">{customerPhone || '—'}</strong>
+                    </div>
+                  )}
                 </div>
-                {settings.pdfShowCustomerPhone !== false && (
-                  <div>
-                    <span className="text-[#5A6B63] block text-xs">Phone Number</span>
-                    <strong className="text-[#14211B] font-mono">{customerPhone || '—'}</strong>
-                  </div>
-                )}
-              </div>
+              )}
 
               {cartEntries.length === 0 ? (
                 <div className="py-8 text-center text-sm text-[#687771]">
@@ -1684,12 +1703,18 @@ export default function App() {
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-[#F4F7F5] border-b border-[#DCE5DF] text-[#4A5D54] font-bold">
+                        {settings.pdfShowSerialNo !== false && <th className="py-2.5 px-2.5">#</th>}
                         {settings.pdfShowCode !== false && <th className="py-2.5 px-3">Code</th>}
                         <th className="py-2.5 px-3">Product</th>
+                        {settings.pdfShowUnitMrp === true && (
+                          <th className="py-2.5 px-3 text-right">MRP</th>
+                        )}
                         {settings.pdfShowUnitVp !== false && (
                           <th className="py-2.5 px-3 text-right">Unit VP</th>
                         )}
-                        <th className="py-2.5 px-3 text-right">Unit Price</th>
+                        {settings.pdfShowUnitPrice !== false && (
+                          <th className="py-2.5 px-3 text-right">Unit Price</th>
+                        )}
                         <th className="py-2.5 px-3 text-center">Qty</th>
                         {settings.pdfShowTotalVp !== false && (
                           <th className="py-2.5 px-3 text-right">Tot VP</th>
@@ -1698,8 +1723,11 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EDF2EE]">
-                      {cartEntries.map((item) => (
+                      {cartEntries.map((item, idx) => (
                         <tr key={item.index}>
+                          {settings.pdfShowSerialNo !== false && (
+                            <td className="py-2.5 px-2.5 font-mono text-[#5A6B63]">{idx + 1}</td>
+                          )}
                           {settings.pdfShowCode !== false && (
                             <td className="py-2.5 px-3 font-mono text-[#5A6B63]">
                               {item.product.code || '—'}
@@ -1708,14 +1736,21 @@ export default function App() {
                           <td className="py-2.5 px-3 font-semibold text-[#14211B]">
                             {item.product.name}
                           </td>
+                          {settings.pdfShowUnitMrp === true && (
+                            <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#5A6B63]">
+                              {formatMoney(item.unitMrp)}
+                            </td>
+                          )}
                           {settings.pdfShowUnitVp !== false && (
                             <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                               {item.unitVp.toFixed(2)}
                             </td>
                           )}
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                            {formatMoney(item.unitPrice)}
-                          </td>
+                          {settings.pdfShowUnitPrice !== false && (
+                            <td className="py-2.5 px-3 text-right font-mono tabular-nums">
+                              {formatMoney(item.unitPrice)}
+                            </td>
+                          )}
                           <td className="py-2.5 px-3 text-center font-mono font-bold tabular-nums">
                             {item.qty}
                           </td>
@@ -1736,7 +1771,7 @@ export default function App() {
 
               <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pt-2">
                 <div className="space-y-1.5 max-w-sm">
-                  {settings.pdfCustomNote && (
+                  {settings.pdfShowCustomNote !== false && settings.pdfCustomNote && (
                     <div className="text-xs font-semibold text-[#1E562A]">
                       Note: {settings.pdfCustomNote}
                     </div>
@@ -1748,10 +1783,12 @@ export default function App() {
                   )}
                 </div>
                 <div className="w-full sm:w-64 bg-[#F4F7F5] p-4 rounded-xl space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#5A6B63]">Total Quantity:</span>
-                    <strong className="font-mono tabular-nums">{totals.totalQty}</strong>
-                  </div>
+                  {settings.pdfShowTotalQty !== false && (
+                    <div className="flex justify-between">
+                      <span className="text-[#5A6B63]">Total Quantity:</span>
+                      <strong className="font-mono tabular-nums">{totals.totalQty}</strong>
+                    </div>
+                  )}
                   {settings.pdfShowTotalVp !== false && (
                     <div className="flex justify-between">
                       <span className="text-[#5A6B63]">Total Volume Points:</span>
@@ -1851,28 +1888,36 @@ export default function App() {
           </div>
         </div>
 
-        <div className="mb-4 py-2 px-3 bg-gray-100 rounded flex justify-between text-xs">
-          <div>
-            <strong>Customer Name:</strong> {customerName || '—'}
+        {(settings.pdfShowCustomerName !== false || settings.pdfShowCustomerPhone !== false) && (
+          <div className="mb-4 py-2 px-3 bg-gray-100 rounded flex justify-between text-xs">
+            {settings.pdfShowCustomerName !== false && (
+              <div>
+                <strong>Customer Name:</strong> {customerName || '—'}
+              </div>
+            )}
+            {settings.pdfShowCustomerPhone !== false && (
+              <div>
+                <strong>Phone Number:</strong> {customerPhone || '—'}
+              </div>
+            )}
           </div>
-          {settings.pdfShowCustomerPhone !== false && (
-            <div>
-              <strong>Phone Number:</strong> {customerPhone || '—'}
-            </div>
-          )}
-        </div>
+        )}
 
         <table className="w-full text-left border-collapse text-xs mb-6">
           <thead>
             <tr className="border-b border-gray-400 font-bold">
+              {settings.pdfShowSerialNo !== false && <th className="py-2 px-2">#</th>}
               {settings.pdfShowCode !== false && <th className="py-2 px-2">Stock No</th>}
               <th className="py-2 px-2">Product Name</th>
+              {settings.pdfShowUnitMrp === true && <th className="py-2 px-2 text-right">MRP</th>}
               {settings.pdfShowUnitVp !== false && (
                 <th className="py-2 px-2 text-right">Unit VP</th>
               )}
-              <th className="py-2 px-2 text-right">
-                Unit Price {settings.pdfShowTier !== false ? `(${tierLabel(tier)})` : ''}
-              </th>
+              {settings.pdfShowUnitPrice !== false && (
+                <th className="py-2 px-2 text-right">
+                  Unit Price {settings.pdfShowTier !== false ? `(${tierLabel(tier)})` : ''}
+                </th>
+              )}
               <th className="py-2 px-2 text-center">Qty</th>
               {settings.pdfShowTotalVp !== false && (
                 <th className="py-2 px-2 text-right">Volume Points</th>
@@ -1881,16 +1926,24 @@ export default function App() {
             </tr>
           </thead>
           <tbody>
-            {cartEntries.map((item) => (
+            {cartEntries.map((item, idx) => (
               <tr key={item.index} className="border-b border-gray-200">
+                {settings.pdfShowSerialNo !== false && (
+                  <td className="py-2 px-2 font-mono">{idx + 1}</td>
+                )}
                 {settings.pdfShowCode !== false && (
                   <td className="py-2 px-2 font-mono">{item.product.code || '—'}</td>
                 )}
                 <td className="py-2 px-2 font-semibold">{item.product.name}</td>
+                {settings.pdfShowUnitMrp === true && (
+                  <td className="py-2 px-2 text-right font-mono">{formatMoney(item.unitMrp)}</td>
+                )}
                 {settings.pdfShowUnitVp !== false && (
                   <td className="py-2 px-2 text-right font-mono">{item.unitVp.toFixed(2)}</td>
                 )}
-                <td className="py-2 px-2 text-right font-mono">{formatMoney(item.unitPrice)}</td>
+                {settings.pdfShowUnitPrice !== false && (
+                  <td className="py-2 px-2 text-right font-mono">{formatMoney(item.unitPrice)}</td>
+                )}
                 <td className="py-2 px-2 text-center font-mono font-bold">{item.qty}</td>
                 {settings.pdfShowTotalVp !== false && (
                   <td className="py-2 px-2 text-right font-mono">{item.lineVp.toFixed(2)} VP</td>
@@ -1905,19 +1958,23 @@ export default function App() {
 
         <div className="flex items-start justify-between gap-4">
           <div className="text-xs text-gray-700 max-w-sm">
-            {settings.pdfCustomNote && (
+            {settings.pdfShowCustomNote !== false && settings.pdfCustomNote && (
               <p className="font-semibold mb-1">Note: {settings.pdfCustomNote}</p>
             )}
           </div>
           <div className="ml-auto w-64 border border-gray-300 rounded p-3 space-y-1 text-xs">
-            <div className="flex justify-between">
-              <span>Total Items:</span>
-              <strong className="font-mono">{totals.itemCount}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span>Total Quantity:</span>
-              <strong className="font-mono">{totals.totalQty}</strong>
-            </div>
+            {settings.pdfShowTotalQty !== false && (
+              <>
+                <div className="flex justify-between">
+                  <span>Total Items:</span>
+                  <strong className="font-mono">{totals.itemCount}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span>Total Quantity:</span>
+                  <strong className="font-mono">{totals.totalQty}</strong>
+                </div>
+              </>
+            )}
             {settings.pdfShowTotalVp !== false && (
               <div className="flex justify-between">
                 <span>Total Volume Points:</span>

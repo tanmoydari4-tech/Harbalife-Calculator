@@ -83,12 +83,18 @@
     distributorContact: '+91 9433523525',
     pdfShowDate: true,
     pdfShowTier: true,
+    pdfShowCustomerName: true,
     pdfShowCustomerPhone: true,
     pdfShowDistributorInfo: true,
+    pdfShowSerialNo: true,
     pdfShowCode: true,
+    pdfShowUnitMrp: false,
     pdfShowUnitVp: true,
+    pdfShowUnitPrice: true,
     pdfShowTotalVp: true,
+    pdfShowTotalQty: true,
     pdfShowMrpSavings: true,
+    pdfShowCustomNote: true,
     pdfShowFooter: true,
     pdfCustomNote: 'Thank you for choosing Herbalife Nutrition!',
     pdfFooterText: 'Herbalife Price & Volume Point Estimate | Verify with official price list before transaction.',
@@ -205,12 +211,18 @@
     const s = state.settings;
     const showDate = s.pdfShowDate !== false;
     const showTier = s.pdfShowTier !== false;
+    const showCustName = s.pdfShowCustomerName !== false;
     const showPhone = s.pdfShowCustomerPhone !== false;
     const showDist = s.pdfShowDistributorInfo !== false;
+    const showSerialNo = s.pdfShowSerialNo !== false;
     const showCode = s.pdfShowCode !== false;
+    const showUnitMrp = s.pdfShowUnitMrp === true;
     const showUnitVp = s.pdfShowUnitVp !== false;
+    const showUnitPrice = s.pdfShowUnitPrice !== false;
     const showTotVp = s.pdfShowTotalVp !== false;
+    const showTotalQty = s.pdfShowTotalQty !== false;
     const showMrpSavings = s.pdfShowMrpSavings !== false;
+    const showCustomNote = s.pdfShowCustomNote !== false;
     const showFooter = s.pdfShowFooter !== false;
 
     const dateStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -258,52 +270,84 @@
 
       y -= headerH + 10;
 
-      const custBoxH = showDist && (distName || distContact) ? 48 : 36;
-      ops.push('0.957 0.969 0.961 rg');
-      ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re f`);
-      ops.push('0.863 0.898 0.875 RG 0.8 w');
-      ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re S`);
-      ops.push('0.078 0.129 0.106 rg');
-      ops.push(`BT /F2 10 Tf ${margin + 12} ${y - 16} Td (Customer Name: ${pdfEscape(custName)}) Tj ET`);
-      if (showPhone) {
-        ops.push(`BT /F1 9.5 Tf ${margin + 12} ${y - 31} Td (Phone Number: ${pdfEscape(custPhone)}) Tj ET`);
-      }
+      const hasCustomerBlock = showCustName || showPhone || (showDist && (distName || distContact)) || showTier;
+      if (hasCustomerBlock) {
+        const custBoxH = showDist && (distName || distContact) ? 48 : 36;
+        ops.push('0.957 0.969 0.961 rg');
+        ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re f`);
+        ops.push('0.863 0.898 0.875 RG 0.8 w');
+        ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re S`);
+        ops.push('0.078 0.129 0.106 rg');
+        if (showCustName) {
+          ops.push(`BT /F2 10 Tf ${margin + 12} ${y - 16} Td (Customer Name: ${pdfEscape(custName)}) Tj ET`);
+        }
+        if (showPhone) {
+          ops.push(`BT /F1 9.5 Tf ${margin + 12} ${y - (showCustName ? 31 : 18)} Td (Phone Number: ${pdfEscape(custPhone)}) Tj ET`);
+        }
 
-      if (showDist && (distName || distContact)) {
-        if (distName) {
-          ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 195} ${y - 16} Td (${pdfEscape('Prepared By: ' + distName)}) Tj ET`);
+        if (showDist && (distName || distContact)) {
+          if (distName) {
+            ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 195} ${y - 16} Td (${pdfEscape('Prepared By: ' + distName)}) Tj ET`);
+          }
+          if (distContact) {
+            ops.push(`BT /F1 9 Tf ${pageWidth - margin - 195} ${y - 31} Td (${pdfEscape('Contact: ' + distContact)}) Tj ET`);
+          }
+          if (showTier) {
+            ops.push(`BT /F2 8.5 Tf ${pageWidth - margin - 195} ${y - 43} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`);
+          }
+        } else if (showTier) {
+          ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 175} ${y - 22} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`);
         }
-        if (distContact) {
-          ops.push(`BT /F1 9 Tf ${pageWidth - margin - 195} ${y - 31} Td (${pdfEscape('Contact: ' + distContact)}) Tj ET`);
-        }
-        if (showTier) {
-          ops.push(`BT /F2 8.5 Tf ${pageWidth - margin - 195} ${y - 43} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`);
-        }
-      } else if (showTier) {
-        ops.push(`BT /F2 9.5 Tf ${pageWidth - margin - 175} ${y - 22} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`);
-      }
 
-      y -= custBoxH + 12;
+        y -= custBoxH + 12;
+      }
 
       const thH = 24;
       ops.push('0.118 0.337 0.165 rg');
       ops.push(`${margin} ${y - thH} ${contentWidth} ${thH} re f`);
 
-      const colNo = margin + 8;
-      const colCode = margin + 30;
-      const colName = showCode ? margin + 82 : margin + 32;
-      const colVp = margin + 295;
-      const colUnit = margin + 345;
-      const colQty = margin + 418;
-      const colTotVp = margin + 450;
-      const colTotal = margin + 496;
+      let leftX = margin + 8;
+      const colNo = leftX;
+      if (showSerialNo) leftX += 22;
+      const colCode = leftX;
+      if (showCode) leftX += 50;
+      const colName = leftX;
+
+      let rightX = margin + contentWidth - 52;
+      const colTotal = rightX;
+      let colTotVp = 0;
+      if (showTotVp) {
+        rightX -= 45;
+        colTotVp = rightX;
+      }
+      rightX -= 32;
+      const colQty = rightX;
+      let colUnit = 0;
+      if (showUnitPrice) {
+        rightX -= 64;
+        colUnit = rightX;
+      }
+      let colVp = 0;
+      if (showUnitVp) {
+        rightX -= 46;
+        colVp = rightX;
+      }
+      let colMrp = 0;
+      if (showUnitMrp) {
+        rightX -= 56;
+        colMrp = rightX;
+      }
+
+      const availableNameWidth = Math.max(110, rightX - colName - 8);
+      const maxNameChars = Math.max(22, Math.floor(availableNameWidth / 4.6));
 
       ops.push('1 1 1 rg');
-      ops.push(`BT /F2 8.5 Tf ${colNo} ${y - 15} Td (#) Tj ET`);
+      if (showSerialNo) ops.push(`BT /F2 8.5 Tf ${colNo} ${y - 15} Td (#) Tj ET`);
       if (showCode) ops.push(`BT /F2 8.5 Tf ${colCode} ${y - 15} Td (Code) Tj ET`);
       ops.push(`BT /F2 8.5 Tf ${colName} ${y - 15} Td (Product Name) Tj ET`);
+      if (showUnitMrp) ops.push(`BT /F2 8.5 Tf ${colMrp} ${y - 15} Td (MRP) Tj ET`);
       if (showUnitVp) ops.push(`BT /F2 8.5 Tf ${colVp} ${y - 15} Td (Unit VP) Tj ET`);
-      ops.push(`BT /F2 8.5 Tf ${colUnit} ${y - 15} Td (Unit Price) Tj ET`);
+      if (showUnitPrice) ops.push(`BT /F2 8.5 Tf ${colUnit} ${y - 15} Td (Unit Price) Tj ET`);
       ops.push(`BT /F2 8.5 Tf ${colQty} ${y - 15} Td (Qty) Tj ET`);
       if (showTotVp) ops.push(`BT /F2 8.5 Tf ${colTotVp} ${y - 15} Td (Tot VP) Tj ET`);
       ops.push(`BT /F2 8.5 Tf ${colTotal} ${y - 15} Td (Total) Tj ET`);
@@ -311,7 +355,6 @@
       y -= thH;
 
       const rowH = 21;
-      const maxNameChars = showCode && showUnitVp ? 40 : 48;
 
       if (pageItems.length === 0) {
         ops.push('0.4 0.45 0.42 rg');
@@ -332,11 +375,12 @@
           const unitVp = Number(item.p.vp || 0);
 
           ops.push('0.078 0.129 0.106 rg');
-          ops.push(`BT /F1 8.5 Tf ${colNo} ${y - 14} Td (${globalIdx}) Tj ET`);
+          if (showSerialNo) ops.push(`BT /F1 8.5 Tf ${colNo} ${y - 14} Td (${globalIdx}) Tj ET`);
           if (showCode) ops.push(`BT /F1 8.5 Tf ${colCode} ${y - 14} Td (${pdfEscape(pCode)}) Tj ET`);
           ops.push(`BT /F2 8.5 Tf ${colName} ${y - 14} Td (${pdfEscape(pName)}) Tj ET`);
+          if (showUnitMrp) ops.push(`BT /F1 8.5 Tf ${colMrp} ${y - 14} Td (${pdfEscape(fmtRs(item.p.mrp))}) Tj ET`);
           if (showUnitVp) ops.push(`BT /F1 8.5 Tf ${colVp} ${y - 14} Td (${unitVp.toFixed(2)}) Tj ET`);
-          ops.push(`BT /F1 8.5 Tf ${colUnit} ${y - 14} Td (${pdfEscape(fmtRs(item.unitPrice))}) Tj ET`);
+          if (showUnitPrice) ops.push(`BT /F1 8.5 Tf ${colUnit} ${y - 14} Td (${pdfEscape(fmtRs(item.unitPrice))}) Tj ET`);
           ops.push(`BT /F2 8.5 Tf ${colQty + 4} ${y - 14} Td (${item.qty}) Tj ET`);
           if (showTotVp) ops.push(`BT /F1 8.5 Tf ${colTotVp} ${y - 14} Td (${item.lineVp.toFixed(2)}) Tj ET`);
           ops.push(`BT /F2 8.5 Tf ${colTotal - 4} ${y - 14} Td (${pdfEscape(fmtRs(item.lineTotal))}) Tj ET`);
@@ -351,7 +395,9 @@
         const boxX = pageWidth - margin - boxW;
 
         const summaryLines = [];
-        summaryLines.push({ text: `Total Items: ${cartItems.length}   |   Total Qty: ${totalQty}` });
+        if (showTotalQty) {
+          summaryLines.push({ text: `Total Items: ${cartItems.length}   |   Total Qty: ${totalQty}` });
+        }
         if (showTotVp) {
           summaryLines.push({ text: `Total Volume Points: ${totalVp.toFixed(2)} VP`, bold: true });
         }
@@ -364,7 +410,7 @@
 
         const boxH = summaryLines.length * 17 + 44;
 
-        if (customNote) {
+        if (showCustomNote && customNote) {
           ops.push('0.118 0.337 0.165 rg');
           ops.push(`BT /F2 9 Tf ${margin} ${y - 16} Td (Note:) Tj ET`);
           ops.push('0.25 0.32 0.28 rg');
@@ -650,13 +696,16 @@
           </a>
         ` : ''}
 
-        <!-- PDF Invoice Preview Modal (Reflects all Admin Panel Invoice & PDF Settings) -->
+        <!-- PDF Invoice Preview Modal (Reflects all 15 Admin Panel Invoice & PDF Settings) -->
         ${state.invoiceModalOpen ? `
           <div class="no-print fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <div class="bg-white border border-[#DCE5DF] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-              <div class="px-4 sm:px-6 py-4 bg-[#1E562A] text-white flex items-center justify-between">
+              <div class="px-4 sm:px-6 py-4 bg-[#1E562A] text-white flex items-center justify-between gap-2">
                 <h3 class="text-sm sm:text-base font-bold">Customer Estimate / PDF Download</h3>
-                <button id="btnCloseModalTop" class="w-8 h-8 rounded-lg hover:bg-white/15 font-bold cursor-pointer">✕</button>
+                <div class="flex items-center gap-2">
+                  <button id="btnJumpToPdfAdmin" class="px-2.5 py-1 text-xs font-bold bg-white/15 hover:bg-white/25 rounded-lg border border-white/30 cursor-pointer">⚙️ Adjust PDF Options</button>
+                  <button id="btnCloseModalTop" class="w-8 h-8 rounded-lg hover:bg-white/15 font-bold cursor-pointer">✕</button>
+                </div>
               </div>
               <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 text-xs">
                 <div class="flex flex-wrap justify-between gap-2 pb-3 border-b border-[#DCE5DF]">
@@ -671,30 +720,36 @@
                     ${s.pdfShowDistributorInfo !== false && s.distributorContact ? `<div>Contact: <strong>${escapeHtml(s.distributorContact)}</strong></div>` : ''}
                   </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-[#F4F7F5] p-3 rounded-xl">
-                  <div><span class="text-[#5A6B63] block">Customer Name:</span><strong>${escapeHtml(state.customerName || '—')}</strong></div>
-                  ${s.pdfShowCustomerPhone !== false ? `<div><span class="text-[#5A6B63] block">Phone Number:</span><strong class="font-mono">${escapeHtml(state.customerPhone || '—')}</strong></div>` : ''}
-                </div>
+                ${(s.pdfShowCustomerName !== false || s.pdfShowCustomerPhone !== false) ? `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-[#F4F7F5] p-3 rounded-xl">
+                    ${s.pdfShowCustomerName !== false ? `<div><span class="text-[#5A6B63] block">Customer Name:</span><strong>${escapeHtml(state.customerName || '—')}</strong></div>` : ''}
+                    ${s.pdfShowCustomerPhone !== false ? `<div><span class="text-[#5A6B63] block">Phone Number:</span><strong class="font-mono">${escapeHtml(state.customerPhone || '—')}</strong></div>` : ''}
+                  </div>
+                ` : ''}
                 <div class="overflow-x-auto border border-[#DCE5DF] rounded-xl">
                   <table class="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr class="bg-[#F4F7F5] border-b border-[#DCE5DF] font-bold">
+                        ${s.pdfShowSerialNo !== false ? `<th class="p-2">#</th>` : ''}
                         ${s.pdfShowCode !== false ? `<th class="p-2">Code</th>` : ''}
                         <th class="p-2">Product</th>
+                        ${s.pdfShowUnitMrp === true ? `<th class="p-2 text-right">MRP</th>` : ''}
                         ${s.pdfShowUnitVp !== false ? `<th class="p-2 text-right">Unit VP</th>` : ''}
-                        <th class="p-2 text-right">Unit Price</th>
+                        ${s.pdfShowUnitPrice !== false ? `<th class="p-2 text-right">Unit Price</th>` : ''}
                         <th class="p-2 text-center">Qty</th>
                         ${s.pdfShowTotalVp !== false ? `<th class="p-2 text-right">Tot VP</th>` : ''}
                         <th class="p-2 text-right">Total</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-[#EDF2EE]">
-                      ${cartItems.map((item) => `
+                      ${cartItems.map((item, idx) => `
                         <tr>
+                          ${s.pdfShowSerialNo !== false ? `<td class="p-2 font-mono text-[#5A6B63]">${idx + 1}</td>` : ''}
                           ${s.pdfShowCode !== false ? `<td class="p-2 font-mono text-[#5A6B63]">${escapeHtml(item.p.code || '—')}</td>` : ''}
                           <td class="p-2 font-semibold">${escapeHtml(item.p.name)}</td>
+                          ${s.pdfShowUnitMrp === true ? `<td class="p-2 text-right font-mono">${formatMoney(item.p.mrp)}</td>` : ''}
                           ${s.pdfShowUnitVp !== false ? `<td class="p-2 text-right font-mono">${Number(item.p.vp || 0).toFixed(2)}</td>` : ''}
-                          <td class="p-2 text-right font-mono">${formatMoney(item.unitPrice)}</td>
+                          ${s.pdfShowUnitPrice !== false ? `<td class="p-2 text-right font-mono">${formatMoney(item.unitPrice)}</td>` : ''}
                           <td class="p-2 text-center font-mono font-bold">${item.qty}</td>
                           ${s.pdfShowTotalVp !== false ? `<td class="p-2 text-right font-mono">${item.lineVp.toFixed(2)}</td>` : ''}
                           <td class="p-2 text-right font-mono font-bold">${formatMoney(item.lineTotal)}</td>
@@ -703,10 +758,14 @@
                     </tbody>
                   </table>
                 </div>
-                ${s.pdfCustomNote ? `<div class="text-xs font-semibold text-[#1E562A]">Note: ${escapeHtml(s.pdfCustomNote)}</div>` : ''}
+                ${s.pdfShowCustomNote !== false && s.pdfCustomNote ? `<div class="text-xs font-semibold text-[#1E562A]">Note: ${escapeHtml(s.pdfCustomNote)}</div>` : ''}
                 <div class="bg-[#EDF7F0] p-3 rounded-xl space-y-1 text-xs">
                   <div class="flex flex-wrap items-center justify-between gap-2 font-bold">
-                    <span>Total Qty: ${totalQty} ${s.pdfShowTotalVp !== false ? `| Total VP: ${totalVp.toFixed(2)} VP` : ''}</span>
+                    <span>
+                      ${s.pdfShowTotalQty !== false ? `Total Qty: ${totalQty}` : ''}
+                      ${s.pdfShowTotalQty !== false && s.pdfShowTotalVp !== false ? ' | ' : ''}
+                      ${s.pdfShowTotalVp !== false ? `Total VP: ${totalVp.toFixed(2)} VP` : ''}
+                    </span>
                     <span class="text-[#1E562A] text-base font-mono">Grand Total: ${formatMoney(totalPrice)}</span>
                   </div>
                   ${s.pdfShowMrpSavings !== false ? `
@@ -728,7 +787,7 @@
           </div>
         ` : ''}
 
-        <!-- Print-Only Invoice View (Reflects all Admin Panel Invoice & PDF Settings) -->
+        <!-- Print-Only Invoice View (Reflects all 15 Admin Panel Invoice & PDF Settings) -->
         <div class="hidden print-only p-6 text-black bg-white">
           <div class="flex items-start justify-between border-b-2 border-[#1E562A] pb-3 mb-4">
             <div>
@@ -742,29 +801,36 @@
               ${s.pdfShowDistributorInfo !== false && s.distributorContact ? `<div>Contact: ${escapeHtml(s.distributorContact)}</div>` : ''}
             </div>
           </div>
-          <p class="text-xs mb-3 py-2 px-3 bg-gray-100 rounded">
-            Customer: <strong>${escapeHtml(state.customerName || '—')}</strong>
-            ${s.pdfShowCustomerPhone !== false ? ` | Phone: <strong>${escapeHtml(state.customerPhone || '—')}</strong>` : ''}
-          </p>
+          ${(s.pdfShowCustomerName !== false || s.pdfShowCustomerPhone !== false) ? `
+            <p class="text-xs mb-3 py-2 px-3 bg-gray-100 rounded">
+              ${s.pdfShowCustomerName !== false ? `Customer: <strong>${escapeHtml(state.customerName || '—')}</strong>` : ''}
+              ${s.pdfShowCustomerName !== false && s.pdfShowCustomerPhone !== false ? ' | ' : ''}
+              ${s.pdfShowCustomerPhone !== false ? `Phone: <strong>${escapeHtml(state.customerPhone || '—')}</strong>` : ''}
+            </p>
+          ` : ''}
           <table class="w-full text-left border-collapse text-xs mb-4">
             <thead>
               <tr class="border-b border-black">
+                ${s.pdfShowSerialNo !== false ? `<th class="py-1">#</th>` : ''}
                 ${s.pdfShowCode !== false ? `<th class="py-1">Code</th>` : ''}
                 <th class="py-1">Product</th>
+                ${s.pdfShowUnitMrp === true ? `<th class="py-1 text-right">MRP</th>` : ''}
                 ${s.pdfShowUnitVp !== false ? `<th class="py-1 text-right">Unit VP</th>` : ''}
-                <th class="py-1 text-right">Unit Price</th>
+                ${s.pdfShowUnitPrice !== false ? `<th class="py-1 text-right">Unit Price</th>` : ''}
                 <th class="py-1 text-center">Qty</th>
                 ${s.pdfShowTotalVp !== false ? `<th class="py-1 text-right">Tot VP</th>` : ''}
                 <th class="py-1 text-right">Total</th>
               </tr>
             </thead>
             <tbody>
-              ${cartItems.map((item) => `
+              ${cartItems.map((item, idx) => `
                 <tr class="border-b border-gray-300">
+                  ${s.pdfShowSerialNo !== false ? `<td class="py-1 font-mono">${idx + 1}</td>` : ''}
                   ${s.pdfShowCode !== false ? `<td class="py-1 font-mono">${escapeHtml(item.p.code || '—')}</td>` : ''}
                   <td class="py-1">${escapeHtml(item.p.name)}</td>
+                  ${s.pdfShowUnitMrp === true ? `<td class="py-1 text-right font-mono">${formatMoney(item.p.mrp)}</td>` : ''}
                   ${s.pdfShowUnitVp !== false ? `<td class="py-1 text-right font-mono">${Number(item.p.vp || 0).toFixed(2)}</td>` : ''}
-                  <td class="py-1 text-right font-mono">${formatMoney(item.unitPrice)}</td>
+                  ${s.pdfShowUnitPrice !== false ? `<td class="py-1 text-right font-mono">${formatMoney(item.unitPrice)}</td>` : ''}
                   <td class="py-1 text-center font-mono">${item.qty}</td>
                   ${s.pdfShowTotalVp !== false ? `<td class="py-1 text-right font-mono">${item.lineVp.toFixed(2)}</td>` : ''}
                   <td class="py-1 text-right font-mono font-bold">${formatMoney(item.lineTotal)}</td>
@@ -772,9 +838,15 @@
               `).join('')}
             </tbody>
           </table>
-          ${s.pdfCustomNote ? `<p class="text-xs font-semibold mb-2">Note: ${escapeHtml(s.pdfCustomNote)}</p>` : ''}
+          ${s.pdfShowCustomNote !== false && s.pdfCustomNote ? `<p class="text-xs font-semibold mb-2">Note: ${escapeHtml(s.pdfCustomNote)}</p>` : ''}
           <div class="text-right font-bold text-sm space-y-1">
-            <div>Total Quantity: ${totalQty} ${s.pdfShowTotalVp !== false ? `| Total VP: ${totalVp.toFixed(2)} VP` : ''}</div>
+            ${(s.pdfShowTotalQty !== false || s.pdfShowTotalVp !== false) ? `
+              <div>
+                ${s.pdfShowTotalQty !== false ? `Total Quantity: ${totalQty}` : ''}
+                ${s.pdfShowTotalQty !== false && s.pdfShowTotalVp !== false ? ' | ' : ''}
+                ${s.pdfShowTotalVp !== false ? `Total VP: ${totalVp.toFixed(2)} VP` : ''}
+              </div>
+            ` : ''}
             ${s.pdfShowMrpSavings !== false ? `<div class="text-xs">Total MRP: ${formatMoney(totalMrp)} ${totalSavings > 0 ? `| Savings: -${formatMoney(totalSavings)}` : ''}</div>` : ''}
             <div class="text-base">Grand Total: ${formatMoney(totalPrice)}</div>
           </div>
@@ -1038,60 +1110,141 @@
           </div>
         </div>
 
-        <!-- Admin Sub-navigation (4 clear tabs including PDF & Invoice Manager) -->
+        <!-- Admin Sub-navigation (4 clear tabs including prominent PDF & Invoice Manager) -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 border-b border-[#EDF2EE] pb-3">
-          <button data-admin-tab="products" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'products' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">Products (${state.products.length})</button>
-          <button data-admin-tab="invoice" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'invoice' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">PDF & Print Invoice</button>
-          <button data-admin-tab="settings" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'settings' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">Site & WhatsApp</button>
-          <button data-admin-tab="backup" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'backup' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">Backup / Export</button>
+          <button data-admin-tab="products" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'products' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">1. Products (${state.products.length})</button>
+          <button data-admin-tab="invoice" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'invoice' ? 'bg-[#1E562A] text-white' : 'bg-[#EDF7F0] text-[#1E562A] border border-[#B5DEC1]'}">2. PDF & Print Options</button>
+          <button data-admin-tab="settings" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'settings' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">3. Site & WhatsApp</button>
+          <button data-admin-tab="backup" class="py-2 px-2 text-xs font-bold rounded-lg text-center truncate cursor-pointer ${state.adminSubTab === 'backup' ? 'bg-[#1E562A] text-white' : 'bg-[#F4F7F5] text-[#2F3E37]'}">4. Backup / Export</button>
         </div>
 
         ${
           state.adminSubTab === 'invoice'
             ? `
           <div class="space-y-4">
-            <div class="p-3.5 sm:p-4 bg-[#F4F7F5] border border-[#DCE5DF] rounded-xl space-y-3">
+            <!-- 1-Click Quick PDF Presets -->
+            <div class="p-3.5 sm:p-4 bg-[#EDF7F0] border border-[#B5DEC1] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-bold text-[#14211B]">Print Invoice ও PDF ফাইলে কী কী দেখাবে তা বেছে নিন (Show / Hide Items on Bill)</h3>
-                <p class="text-xs text-[#5A6B63]">যে তথ্যগুলো প্রিন্ট বা PDF বিলে রাখতে চান সেগুলোতে টিক (✓) দিন, আর যা দেখাতে চান না তার টিক তুলে দিয়ে "Save All to Firebase" চাপুন।</p>
+                <h3 class="text-sm font-extrabold text-[#1E562A]">১-ক্লিকে PDF ফরম্যাট সেট করুন (Quick PDF Style Presets)</h3>
+                <p class="text-xs text-[#2F3E37] mt-0.5">কাস্টমারকে বিল দেওয়ার জন্য VP বা ডিসকাউন্ট % লুকাতে চাইলে নিচের বাটনে ক্লিক করুন, অথবা নিজের মতো যেকোনো অপশন টিক (✓) দিন।</p>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowDate" type="checkbox" ${s.pdfShowDate !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Date (তারিখ দেখাবে)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowTier" type="checkbox" ${s.pdfShowTier !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Price Tier % (যেমন 35%, 50% দেখাবে)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowPhone" type="checkbox" ${s.pdfShowCustomerPhone !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Customer Phone (কাস্টমারের ফোন নম্বর)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowDist" type="checkbox" ${s.pdfShowDistributorInfo !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Distributor Info (Prepared By নাম ও ফোন)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowCode" type="checkbox" ${s.pdfShowCode !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Product Code Column (Stock No কলাম)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowUnitVp" type="checkbox" ${s.pdfShowUnitVp !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Unit VP Column (প্রতি পিসের VP)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowTotalVp" type="checkbox" ${s.pdfShowTotalVp !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Total VP (মোট Volume Points দেখাবে)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowMrpSavings" type="checkbox" ${s.pdfShowMrpSavings !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show MRP & Savings (মোট MRP ও ছাড়ের হিসাব)</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
-                  <input id="chkPdfShowFooter" type="checkbox" ${s.pdfShowFooter !== false ? 'checked' : ''} class="w-4 h-4 accent-[#1E562A]" />
-                  <span>Show Bottom Footer Text (নিচের ডিসক্লেইমার)</span>
-                </label>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button id="btnPresetFull" type="button" class="px-3 py-2 text-xs font-bold bg-[#1E562A] text-white rounded-lg cursor-pointer">সব অপশন সহ (Full Detailed PDF)</button>
+                <button id="btnPresetCustomerClean" type="button" class="px-3 py-2 text-xs font-bold bg-white text-[#1E562A] border border-[#1E562A] rounded-lg cursor-pointer">কাস্টমার ক্লিন বিল (VP ও Tier % লুকানো)</button>
+                <button id="btnPresetMinimal" type="button" class="px-3 py-2 text-xs font-bold bg-white text-[#2F3E37] border border-[#C5D3CB] rounded-lg cursor-pointer">মিনিমাল বিল (শুধু নাম, Qty ও দাম)</button>
+              </div>
+            </div>
+
+            <!-- All 15 Individual PDF Checkboxes Grouped Clearly -->
+            <div class="p-3.5 sm:p-4 bg-[#F4F7F5] border border-[#DCE5DF] rounded-xl space-y-4">
+              <div>
+                <h3 class="text-sm font-bold text-[#14211B]">PDF ও Print Invoice-এ কোন কোন অপশন থাকবে তা অ্যাডজাস্ট করুন (১৫টি অপশন)</h3>
+                <p class="text-xs text-[#5A6B63]">যে অপশনগুলো PDF ফাইলে রাখতে চান সেগুলোতে টিক (✓) দিন, আর যা রাখতে চান না তার টিক তুলে দিয়ে উপরে "Save All to Firebase" বাটনে ক্লিক করুন।</p>
+              </div>
+
+              <!-- Group 1: Header & Customer Info -->
+              <div class="space-y-2">
+                <div class="text-xs font-extrabold text-[#1E562A] uppercase tracking-wider">১. PDF বিলের উপরের তথ্য (Header & Customer Info)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowDate" type="checkbox" ${s.pdfShowDate !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Date (তারিখ দেখাবে)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowTier" type="checkbox" ${s.pdfShowTier !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Price Tier % (যেমন 35%, 50% দেখাবে)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowCustomerName" type="checkbox" ${s.pdfShowCustomerName !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Customer Name (কাস্টমারের নাম)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowPhone" type="checkbox" ${s.pdfShowCustomerPhone !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Customer Phone (কাস্টমারের ফোন নম্বর)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowDist" type="checkbox" ${s.pdfShowDistributorInfo !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Distributor Info (Prepared By নাম ও ফোন)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkRequireCustName" type="checkbox" ${s.requireCustomerNameForPdf !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Require Customer Name before PDF (নাম বাধ্যতামূলক)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Group 2: PDF Table Columns -->
+              <div class="space-y-2 pt-2 border-t border-[#DCE5DF]">
+                <div class="text-xs font-extrabold text-[#1E562A] uppercase tracking-wider">২. PDF প্রোডাক্ট টেবিলের কলাম (Table Columns in PDF)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowSerialNo" type="checkbox" ${s.pdfShowSerialNo !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Serial No. Column (# ক্রমিক নম্বর কলাম)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowCode" type="checkbox" ${s.pdfShowCode !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Product Code Column (Stock No কলাম)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowUnitMrp" type="checkbox" ${s.pdfShowUnitMrp === true ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Unit MRP Column (টেবিলে প্রতিটি প্রোডাক্টের MRP)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowUnitVp" type="checkbox" ${s.pdfShowUnitVp !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Unit VP Column (প্রতি পিসের VP কলাম)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowUnitPrice" type="checkbox" ${s.pdfShowUnitPrice !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Unit Price Column (এক পিসের ডিসকাউন্ট দাম)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowTotalVp" type="checkbox" ${s.pdfShowTotalVp !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Total VP (মোট Volume Points কলাম ও সামারি)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Group 3: Summary & Footer Options -->
+              <div class="space-y-2 pt-2 border-t border-[#DCE5DF]">
+                <div class="text-xs font-extrabold text-[#1E562A] uppercase tracking-wider">৩. PDF নিচের টোটাল সামারি ও ফুটার অপশন (Summary & Footer Options)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowTotalQty" type="checkbox" ${s.pdfShowTotalQty !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Total Items & Qty (মোট আইটেম ও সংখ্যা দেখাবে)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowMrpSavings" type="checkbox" ${s.pdfShowMrpSavings !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show MRP & Savings (মোট MRP ও কত টাকা ছাড় পেল)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowCustomNote" type="checkbox" ${s.pdfShowCustomNote !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Custom Note / Thank You (বিলে নোট দেখাবে)</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2.5 bg-white border border-[#C5D3CB] rounded-lg text-xs font-bold cursor-pointer">
+                    <input id="chkPdfShowFooter" type="checkbox" ${s.pdfShowFooter !== false ? 'checked' : ''} class="pdf-toggle-chk w-4 h-4 accent-[#1E562A]" />
+                    <span>Show Bottom Footer Text (নিচের ডিসক্লেইমার দেখাবে)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Live PDF Column Preview -->
+              <div class="pt-3 border-t border-[#DCE5DF]">
+                <div class="text-xs font-bold text-[#4A5D54] mb-1.5">লাইভ PDF টেবিল কলাম প্রিভিউ (Live PDF Table Header Preview):</div>
+                <div class="bg-[#1E562A] text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 overflow-x-auto">
+                  <div class="flex items-center gap-3">
+                    ${s.pdfShowSerialNo !== false ? `<span>#</span>` : ''}
+                    ${s.pdfShowCode !== false ? `<span>Code</span>` : ''}
+                    <span>Product Name</span>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0">
+                    ${s.pdfShowUnitMrp === true ? `<span>MRP</span>` : ''}
+                    ${s.pdfShowUnitVp !== false ? `<span>Unit VP</span>` : ''}
+                    ${s.pdfShowUnitPrice !== false ? `<span>Unit Price</span>` : ''}
+                    <span>Qty</span>
+                    ${s.pdfShowTotalVp !== false ? `<span>Tot VP</span>` : ''}
+                    <span>Total</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1309,22 +1462,36 @@
 
     const chkDate = document.getElementById('chkPdfShowDate');
     const chkTier = document.getElementById('chkPdfShowTier');
+    const chkCustName = document.getElementById('chkPdfShowCustomerName');
     const chkPhone = document.getElementById('chkPdfShowPhone');
     const chkDist = document.getElementById('chkPdfShowDist');
+    const chkReqCust = document.getElementById('chkRequireCustName');
+    const chkSerialNo = document.getElementById('chkPdfShowSerialNo');
     const chkCode = document.getElementById('chkPdfShowCode');
+    const chkUnitMrp = document.getElementById('chkPdfShowUnitMrp');
     const chkUnitVp = document.getElementById('chkPdfShowUnitVp');
+    const chkUnitPrice = document.getElementById('chkPdfShowUnitPrice');
     const chkTotVp = document.getElementById('chkPdfShowTotalVp');
+    const chkTotQty = document.getElementById('chkPdfShowTotalQty');
     const chkMrpSav = document.getElementById('chkPdfShowMrpSavings');
+    const chkCustNote = document.getElementById('chkPdfShowCustomNote');
     const chkFoot = document.getElementById('chkPdfShowFooter');
 
     if (chkDate) state.settings.pdfShowDate = chkDate.checked;
     if (chkTier) state.settings.pdfShowTier = chkTier.checked;
+    if (chkCustName) state.settings.pdfShowCustomerName = chkCustName.checked;
     if (chkPhone) state.settings.pdfShowCustomerPhone = chkPhone.checked;
     if (chkDist) state.settings.pdfShowDistributorInfo = chkDist.checked;
+    if (chkReqCust) state.settings.requireCustomerNameForPdf = chkReqCust.checked;
+    if (chkSerialNo) state.settings.pdfShowSerialNo = chkSerialNo.checked;
     if (chkCode) state.settings.pdfShowCode = chkCode.checked;
+    if (chkUnitMrp) state.settings.pdfShowUnitMrp = chkUnitMrp.checked;
     if (chkUnitVp) state.settings.pdfShowUnitVp = chkUnitVp.checked;
+    if (chkUnitPrice) state.settings.pdfShowUnitPrice = chkUnitPrice.checked;
     if (chkTotVp) state.settings.pdfShowTotalVp = chkTotVp.checked;
+    if (chkTotQty) state.settings.pdfShowTotalQty = chkTotQty.checked;
     if (chkMrpSav) state.settings.pdfShowMrpSavings = chkMrpSav.checked;
+    if (chkCustNote) state.settings.pdfShowCustomNote = chkCustNote.checked;
     if (chkFoot) state.settings.pdfShowFooter = chkFoot.checked;
   }
 
@@ -1495,6 +1662,15 @@
         renderApp();
       };
     }
+    const btnJumpToPdfAdmin = document.getElementById('btnJumpToPdfAdmin');
+    if (btnJumpToPdfAdmin) {
+      btnJumpToPdfAdmin.onclick = () => {
+        state.invoiceModalOpen = false;
+        state.tab = 'admin';
+        state.adminSubTab = 'invoice';
+        renderApp();
+      };
+    }
     const closeBottom = document.getElementById('btnCloseModalBottom');
     if (closeBottom) {
       closeBottom.onclick = () => {
@@ -1512,6 +1688,95 @@
     if (btnConfirmDownloadPdf) {
       btnConfirmDownloadPdf.onclick = () => {
         downloadDirectPdf(cartItems, totalPrice, totalMrp, totalQty, totalVp, totalSavings, tierLabels);
+      };
+    }
+
+    document.querySelectorAll('.pdf-toggle-chk').forEach((chk) => {
+      chk.onchange = () => {
+        collectSettingsFromDom();
+        saveLocalState();
+        renderApp();
+      };
+    });
+
+    const btnPresetFull = document.getElementById('btnPresetFull');
+    if (btnPresetFull) {
+      btnPresetFull.onclick = () => {
+        collectSettingsFromDom();
+        Object.assign(state.settings, {
+          pdfShowDate: true,
+          pdfShowTier: true,
+          pdfShowCustomerName: true,
+          pdfShowCustomerPhone: true,
+          pdfShowDistributorInfo: true,
+          pdfShowSerialNo: true,
+          pdfShowCode: true,
+          pdfShowUnitMrp: false,
+          pdfShowUnitVp: true,
+          pdfShowUnitPrice: true,
+          pdfShowTotalVp: true,
+          pdfShowTotalQty: true,
+          pdfShowMrpSavings: true,
+          pdfShowCustomNote: true,
+          pdfShowFooter: true,
+        });
+        saveLocalState();
+        renderApp();
+        showToast('Full Detailed PDF ফরম্যাট সেট হয়েছে — Save All চাপুন');
+      };
+    }
+
+    const btnPresetCustomerClean = document.getElementById('btnPresetCustomerClean');
+    if (btnPresetCustomerClean) {
+      btnPresetCustomerClean.onclick = () => {
+        collectSettingsFromDom();
+        Object.assign(state.settings, {
+          pdfShowDate: true,
+          pdfShowTier: false,
+          pdfShowCustomerName: true,
+          pdfShowCustomerPhone: true,
+          pdfShowDistributorInfo: true,
+          pdfShowSerialNo: true,
+          pdfShowCode: false,
+          pdfShowUnitMrp: true,
+          pdfShowUnitVp: false,
+          pdfShowUnitPrice: true,
+          pdfShowTotalVp: false,
+          pdfShowTotalQty: true,
+          pdfShowMrpSavings: true,
+          pdfShowCustomNote: true,
+          pdfShowFooter: true,
+        });
+        saveLocalState();
+        renderApp();
+        showToast('Customer Clean PDF ফরম্যাট সেট হয়েছে — Save All চাপুন');
+      };
+    }
+
+    const btnPresetMinimal = document.getElementById('btnPresetMinimal');
+    if (btnPresetMinimal) {
+      btnPresetMinimal.onclick = () => {
+        collectSettingsFromDom();
+        Object.assign(state.settings, {
+          pdfShowDate: true,
+          pdfShowTier: false,
+          pdfShowCustomerName: true,
+          pdfShowCustomerPhone: false,
+          pdfShowDistributorInfo: false,
+          pdfShowSerialNo: true,
+          pdfShowCode: false,
+          pdfShowUnitMrp: false,
+          pdfShowUnitVp: false,
+          pdfShowUnitPrice: true,
+          pdfShowTotalVp: false,
+          pdfShowTotalQty: true,
+          pdfShowMrpSavings: false,
+          pdfShowCustomNote: false,
+          pdfShowFooter: false,
+        });
+        saveLocalState();
+        renderApp();
+        showToast('Minimal PDF ফরম্যাট সেট হয়েছে — Save All চাপুন');
       };
     }
 

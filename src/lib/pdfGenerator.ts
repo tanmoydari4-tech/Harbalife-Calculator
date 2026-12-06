@@ -56,12 +56,18 @@ export function downloadQuotePdf(data: PdfQuoteData): void {
   const s = data.settings;
   const showDate = s.pdfShowDate !== false;
   const showTier = s.pdfShowTier !== false;
+  const showCustName = s.pdfShowCustomerName !== false;
   const showPhone = s.pdfShowCustomerPhone !== false;
   const showDist = s.pdfShowDistributorInfo !== false;
+  const showSerial = s.pdfShowSerialNo !== false;
   const showCode = s.pdfShowCode !== false;
+  const showUnitMrp = s.pdfShowUnitMrp === true;
   const showUnitVp = s.pdfShowUnitVp !== false;
+  const showUnitPrice = s.pdfShowUnitPrice !== false;
   const showTotVp = s.pdfShowTotalVp !== false;
+  const showTotQty = s.pdfShowTotalQty !== false;
   const showMrpSavings = s.pdfShowMrpSavings !== false;
+  const showCustomNote = s.pdfShowCustomNote !== false;
   const showFooter = s.pdfShowFooter !== false;
 
   const dateStr = new Date().toLocaleDateString('en-IN', {
@@ -80,7 +86,7 @@ export function downloadQuotePdf(data: PdfQuoteData): void {
   const tierName = toAscii(data.tierLabel) || '35%';
   const distName = toAscii(s.distributorName || '');
   const distContact = toAscii(s.distributorContact || '');
-  const customNote = toAscii(s.pdfCustomNote || '');
+  const customNote = showCustomNote ? toAscii(s.pdfCustomNote || '') : '';
   const footerLine1 =
     toAscii(
       s.pdfFooterText ||
@@ -130,85 +136,92 @@ export function downloadQuotePdf(data: PdfQuoteData): void {
     y -= headerH + 10;
 
     // 2. Customer & Distributor Info Box (#F4F7F5)
-    const custBoxH = showDist && (distName || distContact) ? 48 : 36;
-    ops.push('0.957 0.969 0.961 rg');
-    ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re f`);
-    ops.push('0.863 0.898 0.875 RG 0.8 w');
-    ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re S`);
+    const hasLeftCust = showCustName || showPhone;
+    const hasRightDist = (showDist && (distName || distContact)) || showTier;
+    if (hasLeftCust || hasRightDist) {
+      const custBoxH = showDist && (distName || distContact) ? 48 : 36;
+      ops.push('0.957 0.969 0.961 rg');
+      ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re f`);
+      ops.push('0.863 0.898 0.875 RG 0.8 w');
+      ops.push(`${margin} ${y - custBoxH} ${contentWidth} ${custBoxH} re S`);
 
-    ops.push('0.078 0.129 0.106 rg');
-    ops.push(
-      `BT /F2 10 Tf ${margin + 12} ${y - 16} Td (Customer Name: ${pdfEscape(custName)}) Tj ET`
-    );
-    if (showPhone) {
-      ops.push(
-        `BT /F1 9.5 Tf ${margin + 12} ${y - 31} Td (Phone Number: ${pdfEscape(custPhone)}) Tj ET`
-      );
+      ops.push('0.078 0.129 0.106 rg');
+      if (showCustName) {
+        ops.push(
+          `BT /F2 10 Tf ${margin + 12} ${y - 16} Td (Customer Name: ${pdfEscape(custName)}) Tj ET`
+        );
+      }
+      if (showPhone) {
+        ops.push(
+          `BT /F1 9.5 Tf ${margin + 12} ${y - (showCustName ? 31 : 18)} Td (Phone Number: ${pdfEscape(custPhone)}) Tj ET`
+        );
+      }
+
+      if (showDist && (distName || distContact)) {
+        if (distName) {
+          ops.push(
+            `BT /F2 9.5 Tf ${pageWidth - margin - 195} ${y - 16} Td (${pdfEscape('Prepared By: ' + distName)}) Tj ET`
+          );
+        }
+        if (distContact) {
+          ops.push(
+            `BT /F1 9 Tf ${pageWidth - margin - 195} ${y - 31} Td (${pdfEscape('Contact: ' + distContact)}) Tj ET`
+          );
+        }
+        if (showTier) {
+          ops.push(
+            `BT /F2 8.5 Tf ${pageWidth - margin - 195} ${y - 43} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`
+          );
+        }
+      } else if (showTier) {
+        ops.push(
+          `BT /F2 9.5 Tf ${pageWidth - margin - 175} ${y - 22} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`
+        );
+      }
+
+      y -= custBoxH + 12;
     }
 
-    // Right side of Customer Box: Distributor Info & Tier
-    if (showDist && (distName || distContact)) {
-      const prepLine = distName ? `Prepared By: ${distName}` : '';
-      const contactLine = distContact ? `Contact: ${distContact}` : '';
-      if (prepLine) {
-        ops.push(
-          `BT /F2 9.5 Tf ${pageWidth - margin - 195} ${y - 16} Td (${pdfEscape(prepLine)}) Tj ET`
-        );
-      }
-      if (contactLine) {
-        ops.push(
-          `BT /F1 9 Tf ${pageWidth - margin - 195} ${y - 31} Td (${pdfEscape(contactLine)}) Tj ET`
-        );
-      }
-      if (showTier) {
-        ops.push(
-          `BT /F2 8.5 Tf ${pageWidth - margin - 195} ${y - 43} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`
-        );
-      }
-    } else if (showTier) {
-      ops.push(
-        `BT /F2 9.5 Tf ${pageWidth - margin - 175} ${y - 22} Td (Selected Price: ${pdfEscape(tierName)}) Tj ET`
-      );
-    }
-
-    y -= custBoxH + 12;
-
-    // 3. Table Header (#1E562A) with dynamic columns based on Admin toggles
+    // 3. Table Header (#1E562A) with dynamic X coordinates based on Admin column toggles
     const thH = 24;
     ops.push('0.118 0.337 0.165 rg');
-    ops.push(`${margin} ${y - thH} ${contentWidth} ${thH} re f`);
+    ops.push(`${margin} ${y - thH} ${contentWidth} ${headerH > 0 ? thH : 24} re f`);
 
-    const colNo = margin + 8;
-    const colCode = margin + 30;
-    const colName = showCode ? margin + 82 : margin + 32;
-    const colUnit = margin + 345;
-    const colVp = margin + 295;
-    const colQty = margin + 418;
-    const colTotVp = margin + 450;
-    const colTotal = margin + 496;
+    // Calculate left-side columns
+    let leftCursor = margin + 8;
+    const colNo = leftCursor;
+    if (showSerial) leftCursor += 22;
+    const colCode = leftCursor;
+    if (showCode) leftCursor += 48;
+    const colName = leftCursor;
+
+    // Calculate right-side columns from right edge backwards
+    const colTotal = margin + 472;
+    let rightCursor = colTotal;
+    const colTotVp = showTotVp ? (rightCursor -= 44) : 0;
+    const colQty = (rightCursor -= 30);
+    const colUnit = showUnitPrice ? (rightCursor -= 64) : 0;
+    const colVp = showUnitVp ? (rightCursor -= 46) : 0;
+    const colMrp = showUnitMrp ? (rightCursor -= 56) : 0;
+
+    const availableNameWidth = Math.max(120, rightCursor - colName - 8);
+    const maxNameChars = Math.max(24, Math.floor(availableNameWidth / 4.7));
 
     ops.push('1 1 1 rg');
-    ops.push(`BT /F2 8.5 Tf ${colNo} ${y - 15} Td (#) Tj ET`);
-    if (showCode) {
-      ops.push(`BT /F2 8.5 Tf ${colCode} ${y - 15} Td (Code) Tj ET`);
-    }
+    if (showSerial) ops.push(`BT /F2 8.5 Tf ${colNo} ${y - 15} Td (#) Tj ET`);
+    if (showCode) ops.push(`BT /F2 8.5 Tf ${colCode} ${y - 15} Td (Code) Tj ET`);
     ops.push(`BT /F2 8.5 Tf ${colName} ${y - 15} Td (Product Name) Tj ET`);
-    if (showUnitVp) {
-      ops.push(`BT /F2 8.5 Tf ${colVp} ${y - 15} Td (Unit VP) Tj ET`);
-    }
-    ops.push(`BT /F2 8.5 Tf ${colUnit} ${y - 15} Td (Unit Price) Tj ET`);
+    if (showUnitMrp) ops.push(`BT /F2 8.5 Tf ${colMrp} ${y - 15} Td (MRP) Tj ET`);
+    if (showUnitVp) ops.push(`BT /F2 8.5 Tf ${colVp} ${y - 15} Td (Unit VP) Tj ET`);
+    if (showUnitPrice) ops.push(`BT /F2 8.5 Tf ${colUnit} ${y - 15} Td (Unit Price) Tj ET`);
     ops.push(`BT /F2 8.5 Tf ${colQty} ${y - 15} Td (Qty) Tj ET`);
-    if (showTotVp) {
-      ops.push(`BT /F2 8.5 Tf ${colTotVp} ${y - 15} Td (Tot VP) Tj ET`);
-    }
+    if (showTotVp) ops.push(`BT /F2 8.5 Tf ${colTotVp} ${y - 15} Td (Tot VP) Tj ET`);
     ops.push(`BT /F2 8.5 Tf ${colTotal} ${y - 15} Td (Total) Tj ET`);
 
     y -= thH;
 
     // 4. Table Rows
     const rowH = 21;
-    const maxNameChars = showCode && showUnitVp ? 40 : 48;
-
     if (pageItems.length === 0) {
       ops.push('0.4 0.45 0.42 rg');
       ops.push(
@@ -229,23 +242,32 @@ export function downloadQuotePdf(data: PdfQuoteData): void {
         const pCode = toAscii(item.product.code || '-');
 
         ops.push('0.078 0.129 0.106 rg');
-        ops.push(`BT /F1 8.5 Tf ${colNo} ${y - 14} Td (${globalIdx}) Tj ET`);
+        if (showSerial) {
+          ops.push(`BT /F1 8.5 Tf ${colNo} ${y - 14} Td (${globalIdx}) Tj ET`);
+        }
         if (showCode) {
           ops.push(`BT /F1 8.5 Tf ${colCode} ${y - 14} Td (${pdfEscape(pCode)}) Tj ET`);
         }
         ops.push(`BT /F2 8.5 Tf ${colName} ${y - 14} Td (${pdfEscape(pName)}) Tj ET`);
+        if (showUnitMrp) {
+          ops.push(
+            `BT /F1 8 Tf ${colMrp} ${y - 14} Td (${pdfEscape(fmtRs(item.unitMrp))}) Tj ET`
+          );
+        }
         if (showUnitVp) {
           ops.push(`BT /F1 8.5 Tf ${colVp} ${y - 14} Td (${item.unitVp.toFixed(2)}) Tj ET`);
         }
-        ops.push(
-          `BT /F1 8.5 Tf ${colUnit} ${y - 14} Td (${pdfEscape(fmtRs(item.unitPrice))}) Tj ET`
-        );
+        if (showUnitPrice) {
+          ops.push(
+            `BT /F1 8.5 Tf ${colUnit} ${y - 14} Td (${pdfEscape(fmtRs(item.unitPrice))}) Tj ET`
+          );
+        }
         ops.push(`BT /F2 8.5 Tf ${colQty + 4} ${y - 14} Td (${item.qty}) Tj ET`);
         if (showTotVp) {
           ops.push(`BT /F1 8.5 Tf ${colTotVp} ${y - 14} Td (${item.lineVp.toFixed(2)}) Tj ET`);
         }
         ops.push(
-          `BT /F2 8.5 Tf ${colTotal - 4} ${y - 14} Td (${pdfEscape(fmtRs(item.lineTotal))}) Tj ET`
+          `BT /F2 8.5 Tf ${colTotal} ${y - 14} Td (${pdfEscape(fmtRs(item.lineTotal))}) Tj ET`
         );
 
         y -= rowH;
@@ -259,9 +281,11 @@ export function downloadQuotePdf(data: PdfQuoteData): void {
       const boxX = pageWidth - margin - boxW;
 
       const summaryLines: { text: string; bold?: boolean; green?: boolean }[] = [];
-      summaryLines.push({
-        text: `Total Items: ${data.cartEntries.length}   |   Total Qty: ${data.totalQty}`,
-      });
+      if (showTotQty) {
+        summaryLines.push({
+          text: `Total Items: ${data.cartEntries.length}   |   Total Qty: ${data.totalQty}`,
+        });
+      }
       if (showTotVp) {
         summaryLines.push({
           text: `Total Volume Points: ${data.totalVp.toFixed(2)} VP`,
@@ -283,7 +307,6 @@ export function downloadQuotePdf(data: PdfQuoteData): void {
 
       const boxH = summaryLines.length * 17 + 44;
 
-      // Custom Note on left side if configured
       if (customNote) {
         ops.push('0.118 0.337 0.165 rg');
         ops.push(`BT /F2 9 Tf ${margin} ${y - 16} Td (Note:) Tj ET`);

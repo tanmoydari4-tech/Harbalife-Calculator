@@ -37,12 +37,18 @@ export interface SiteSettings {
   distributorContact: string;
   pdfShowDate: boolean;
   pdfShowTier: boolean;
+  pdfShowCustomerName: boolean;
   pdfShowCustomerPhone: boolean;
   pdfShowDistributorInfo: boolean;
+  pdfShowSerialNo: boolean;
   pdfShowCode: boolean;
+  pdfShowUnitMrp: boolean;
   pdfShowUnitVp: boolean;
+  pdfShowUnitPrice: boolean;
   pdfShowTotalVp: boolean;
+  pdfShowTotalQty: boolean;
   pdfShowMrpSavings: boolean;
+  pdfShowCustomNote: boolean;
   pdfShowFooter: boolean;
   pdfCustomNote: string;
   pdfFooterText: string;
@@ -149,12 +155,18 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   distributorContact: '+91 9433523525',
   pdfShowDate: true,
   pdfShowTier: true,
+  pdfShowCustomerName: true,
   pdfShowCustomerPhone: true,
   pdfShowDistributorInfo: true,
+  pdfShowSerialNo: true,
   pdfShowCode: true,
+  pdfShowUnitMrp: false,
   pdfShowUnitVp: true,
+  pdfShowUnitPrice: true,
   pdfShowTotalVp: true,
+  pdfShowTotalQty: true,
   pdfShowMrpSavings: true,
+  pdfShowCustomNote: true,
   pdfShowFooter: true,
   pdfCustomNote: 'Thank you for choosing Herbalife Nutrition!',
   pdfFooterText:
