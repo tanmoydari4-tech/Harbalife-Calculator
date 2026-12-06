@@ -126,6 +126,7 @@
   const state = {
     tab: 'calculator', // 'calculator' | 'catalog' | 'admin'
     adminSubTab: 'products', // 'products' | 'invoice' | 'settings' | 'backup'
+    adminProductView: 'auto', // 'auto' | 'cards' | 'table'
     adminUnlocked: false,
     adminSearch: '',
     catalogSearch: '',
@@ -1346,13 +1347,21 @@
         ${
           state.adminSubTab === 'products'
             ? `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <input id="inputAdminSearch" type="text" value="${escapeHtml(state.adminSearch)}" placeholder="Search products in Admin..." class="w-full sm:w-64 h-10 px-3 text-xs bg-[#F4F7F5] border border-[#C5D3CB] rounded-lg" />
-            <span class="text-xs text-[#5A6B63]">Showing ${filteredAdminProducts.length} of ${state.products.length} products</span>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#F4F7F5] p-3 rounded-xl border border-[#DCE5DF]">
+            <div class="flex flex-wrap items-center gap-2 flex-1">
+              <input id="inputAdminSearch" type="text" value="${escapeHtml(state.adminSearch)}" placeholder="Search products in Admin..." class="w-full sm:w-64 h-10 px-3 text-xs bg-white border border-[#C5D3CB] rounded-lg" />
+              <span class="text-xs font-bold text-[#1E562A]">Showing ${filteredAdminProducts.length} of ${state.products.length} products</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-[#5A6B63]">View:</span>
+              <button data-prod-view="auto" type="button" class="px-2.5 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${state.adminProductView === 'auto' ? 'bg-[#1E562A] text-white' : 'bg-white text-[#2F3E37] border border-[#C5D3CB]'}">Auto</button>
+              <button data-prod-view="cards" type="button" class="px-2.5 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${state.adminProductView === 'cards' ? 'bg-[#1E562A] text-white' : 'bg-white text-[#2F3E37] border border-[#C5D3CB]'}">Mobile Cards</button>
+              <button data-prod-view="table" type="button" class="px-2.5 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${state.adminProductView === 'table' ? 'bg-[#1E562A] text-white' : 'bg-white text-[#2F3E37] border border-[#C5D3CB]'}">Desktop Table</button>
+            </div>
           </div>
 
-          <!-- Mobile Admin Product Cards -->
-          <div class="sm:hidden space-y-3">
+          <!-- Mobile / Card Admin Product View -->
+          <div class="${state.adminProductView === 'cards' ? 'block' : state.adminProductView === 'table' ? 'hidden' : 'sm:hidden'} space-y-3">
             ${filteredAdminProducts
               .map(
                 ({ p, idx }) => `
@@ -1372,8 +1381,8 @@
                   <div><label class="text-[10px] text-[#5A6B63]">50%</label><input data-prod-idx="${idx}" data-prod-field="p50" type="number" value="${p.p50}" class="w-full h-8 px-1.5 font-mono bg-white border border-[#C5D3CB] rounded" /></div>
                 </div>
                 <div class="flex items-center justify-between pt-1">
-                  <button data-auto-prod="${idx}" class="px-2.5 py-1 bg-[#EDF7F0] text-[#1E562A] font-bold rounded border border-[#B5DEC1]">Auto-Fill Tiers from MRP</button>
-                  <button data-del-prod="${idx}" class="px-2.5 py-1 bg-[#FEF2F2] text-[#B91C1C] font-bold rounded border border-[#FECACA]">Delete</button>
+                  <button data-auto-prod="${idx}" class="px-2.5 py-1 bg-[#EDF7F0] text-[#1E562A] font-bold rounded border border-[#B5DEC1] cursor-pointer">Auto-Fill Tiers from MRP</button>
+                  <button data-del-prod="${idx}" class="px-2.5 py-1 bg-[#FEF2F2] text-[#B91C1C] font-bold rounded border border-[#FECACA] cursor-pointer">Delete</button>
                 </div>
               </div>
             `
@@ -1381,32 +1390,42 @@
               .join('')}
           </div>
 
-          <!-- Desktop Admin Spreadsheet -->
-          <div class="hidden sm:block overflow-x-auto">
+          <!-- Desktop Admin Spreadsheet Table View -->
+          <div class="${state.adminProductView === 'table' ? 'block' : state.adminProductView === 'cards' ? 'hidden' : 'hidden sm:block'} overflow-x-auto border border-[#DCE5DF] rounded-xl">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-[#F4F7F5] border-b border-[#DCE5DF] font-bold">
-                  <th class="p-2">Code</th><th class="p-2 min-w-[200px]">Product Name</th><th class="p-2">VP</th><th class="p-2">MRP</th><th class="p-2">Retail</th><th class="p-2">EarnBase</th><th class="p-2">25%</th><th class="p-2">35%</th><th class="p-2">42%</th><th class="p-2">50%</th><th class="p-2 text-center">Actions</th>
+                <tr class="bg-[#F4F7F5] border-b border-[#DCE5DF] font-bold text-[#14211B]">
+                  <th class="p-2.5">Code</th>
+                  <th class="p-2.5 min-w-[220px]">Product Name</th>
+                  <th class="p-2.5 text-right">VP</th>
+                  <th class="p-2.5 text-right">MRP</th>
+                  <th class="p-2.5 text-right">Retail</th>
+                  <th class="p-2.5 text-right">EarnBase</th>
+                  <th class="p-2.5 text-right">25%</th>
+                  <th class="p-2.5 text-right bg-[#EDF7F0] text-[#1E562A]">35%</th>
+                  <th class="p-2.5 text-right">42%</th>
+                  <th class="p-2.5 text-right">50%</th>
+                  <th class="p-2.5 text-center">Actions</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#EDF2EE]">
+              <tbody class="divide-y divide-[#EDF2EE] bg-white">
                 ${filteredAdminProducts
                   .map(
                     ({ p, idx }) => `
-                  <tr>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="code" value="${escapeHtml(p.code || '')}" class="w-16 px-2 py-1 font-mono border border-[#C5D3CB] rounded" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="name" value="${escapeHtml(p.name)}" class="w-full px-2 py-1 font-semibold border border-[#C5D3CB] rounded" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="vp" type="number" step="0.05" value="${p.vp}" class="w-16 px-2 py-1 font-mono border border-[#C5D3CB] rounded text-right" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="mrp" type="number" value="${p.mrp}" class="w-18 px-2 py-1 font-mono border border-[#C5D3CB] rounded text-right" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="retail" type="number" value="${p.retail}" class="w-18 px-2 py-1 font-mono border border-[#C5D3CB] rounded text-right" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="earnBase" type="number" value="${p.earnBase}" class="w-18 px-2 py-1 font-mono border border-[#C5D3CB] rounded text-right" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p25" type="number" value="${p.p25}" class="w-18 px-2 py-1 font-mono border border-[#C5D3CB] rounded text-right" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p35" type="number" value="${p.p35}" class="w-18 px-2 py-1 font-mono font-bold bg-[#EDF7F0] border border-[#1E562A] rounded text-right" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p42" type="number" value="${p.p42}" class="w-18 px-2 py-1 font-mono border border-[#C5D3CB] rounded text-right" /></td>
-                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p50" type="number" value="${p.p50}" class="w-18 px-2 py-1 font-mono border border-[#C5D3CB] rounded text-right" /></td>
+                  <tr class="hover:bg-[#F9FCFA]">
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="code" value="${escapeHtml(p.code || '')}" class="w-16 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="name" value="${escapeHtml(p.name)}" class="w-full min-w-[200px] h-8 px-2 font-semibold bg-white text-[#14211B] border border-[#C5D3CB] rounded" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="vp" type="number" step="0.05" value="${p.vp}" class="w-16 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded text-right" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="mrp" type="number" value="${p.mrp}" class="w-20 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded text-right" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="retail" type="number" value="${p.retail}" class="w-20 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded text-right" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="earnBase" type="number" value="${p.earnBase}" class="w-20 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded text-right" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p25" type="number" value="${p.p25}" class="w-20 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded text-right" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p35" type="number" value="${p.p35}" class="w-20 h-8 px-2 font-mono font-bold bg-[#EDF7F0] text-[#1E562A] border border-[#1E562A] rounded text-right" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p42" type="number" value="${p.p42}" class="w-20 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded text-right" /></td>
+                    <td class="p-1.5"><input data-prod-idx="${idx}" data-prod-field="p50" type="number" value="${p.p50}" class="w-20 h-8 px-2 font-mono bg-white text-[#14211B] border border-[#C5D3CB] rounded text-right" /></td>
                     <td class="p-1.5 text-center whitespace-nowrap">
-                      <button data-auto-prod="${idx}" title="Auto-fill tiers from MRP" class="text-[#1E562A] font-bold px-1.5 py-1 hover:underline cursor-pointer">Auto</button>
-                      <button data-del-prod="${idx}" title="Delete product" class="text-[#B91C1C] font-bold px-1.5 py-1 cursor-pointer">×</button>
+                      <button data-auto-prod="${idx}" title="Auto-fill tiers from MRP" class="px-2 py-1 text-xs font-bold bg-[#EDF7F0] text-[#1E562A] rounded border border-[#B5DEC1] cursor-pointer mr-1">Auto</button>
+                      <button data-del-prod="${idx}" title="Delete product" class="px-2 py-1 text-xs font-bold bg-[#FEF2F2] text-[#B91C1C] rounded border border-[#FECACA] cursor-pointer">Delete</button>
                     </td>
                   </tr>
                 `
@@ -1521,6 +1540,13 @@
       btn.onclick = () => {
         collectSettingsFromDom();
         state.adminSubTab = btn.getAttribute('data-admin-tab');
+        renderApp();
+      };
+    });
+
+    document.querySelectorAll('[data-prod-view]').forEach((btn) => {
+      btn.onclick = () => {
+        state.adminProductView = btn.getAttribute('data-prod-view');
         renderApp();
       };
     });
